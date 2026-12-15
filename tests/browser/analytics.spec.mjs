@@ -97,8 +97,8 @@ test('visits and report clicks survive page navigation without counting table co
 
   const controlsCount=events.length;
   const previous=await page.locator('#result-version option').last().getAttribute('value');
-  await page.getByLabel('Version',{exact:true}).selectOption(previous);
-  await expect(page.getByLabel('Version',{exact:true})).toHaveValue(previous);
+  await page.getByLabel('Result version',{exact:true}).selectOption(previous);
+  await expect(page.getByLabel('Result version',{exact:true})).toHaveValue(previous);
   if(await nav.isVisible())await nav.click();
   await page.getByRole('button',{name:'中文',exact:true}).click();
   await expect(page.locator('html')).toHaveAttribute('lang','zh');

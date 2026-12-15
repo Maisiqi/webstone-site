@@ -360,7 +360,7 @@ test("best values follow each column direction and ignore missing cells", () => 
 
 test("benchmark titles, dataset names and links follow the public dataset catalog", () => {
   const expected: Record<string, { name: string; datasetName: string; datasetUrl?: string }> = {
-    "lexbench-webfetch-api": { name: "LexBench Web Fetch API", datasetName: "LexBench-Web-Fetch" },
+    "lexbench-webfetch-api": { name: "LexBench Web Fetch", datasetName: "LexBench-Web-Fetch" },
     "lexbench-webfetch": { name: "LexBench Web Fetch", datasetName: "LexBench-Web-Fetch" },
     webmainbench: { name: "LexBench WebMainBench", datasetName: "LexBench-WebMainBench" },
     "lexbench-websearch": { name: "LexBench Web Search", datasetName: "LexBench-Web-Search" },

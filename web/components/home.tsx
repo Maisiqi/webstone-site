@@ -59,7 +59,7 @@ export function EvaluationReports({ catalog, snapshots, t, current, language = "
 export default function Home({ catalog, snapshots, t, language = "en" }: Props) {
   const tracks = trackOverview(catalog);
   const [exampleTrack, setExampleTrack] = useState<(typeof tracks)[number] | null>(null);
-  const count = tracks.reduce((sum, track) => sum + track.benchmarks.length, 0);
+  const count = new Set(tracks.flatMap(track => track.benchmarks.map(benchmark => benchmark.name))).size;
   const maxBenchmarks = Math.max(1, ...tracks.map(track => track.benchmarks.length));
   const firstBenchmark = tracks.flatMap(track => track.benchmarks)[0];
   const evaluationPrompt = t("Install and use the Webstone evaluation skill at {skill} to evaluate [the tools or models I want to compare].").replace("{skill}", EVALUATION_SKILL);
