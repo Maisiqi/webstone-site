@@ -503,6 +503,7 @@ test("source detail formatting retains native units and the original ratio scale
 
 test("key views prioritize benchmark quality and expose one representative timing", () => {
   const qualityByBenchmark: Record<string, string[]> = {
+    "lexbench-webfetch-api": ["passRate", "requestRate"],
     "lexbench-webfetch": ["passRate", "requestRate"],
     "webmainbench": ["overall", "fullText", "code", "formula", "tableContent", "tableStructure"],
     "lexbench-websearch": ["ndcg5", "precision5", "success5"],
@@ -526,15 +527,18 @@ test("key views prioritize benchmark quality and expose one representative timin
     "lexbench-captcha-access": ["perimeterx"],
     "lexbench-captcha-text": ["text"],
   };
-  for (const info of catalog.benchmarks) for (const name of resultFiles(info.id)) {
-    const benchmark = readSnapshot(`${info.id}/${name}`).benchmarks[0];
-    const visible = decisionMetrics(benchmark, false, benchmark.primaryMetric);
-    const ids = visible.map(metric => metric.id);
-    for (const id of qualityByBenchmark[info.id]) {
-      if (benchmark.metrics.some(metric => metric.id === id) && benchmark.providers.some(provider => typeof provider.scores[id] === "number")) assert.ok(ids.includes(id), `${info.id}: ${id} belongs in Key metrics`);
+  for (const info of catalog.benchmarks) {
+    assert.ok(qualityByBenchmark[info.id], `${info.id}: declare essential quality metrics before publishing results`);
+    for (const name of resultFiles(info.id)) {
+      const benchmark = readSnapshot(`${info.id}/${name}`).benchmarks[0];
+      const visible = decisionMetrics(benchmark, false, benchmark.primaryMetric);
+      const ids = visible.map(metric => metric.id);
+      for (const id of qualityByBenchmark[info.id]) {
+        if (benchmark.metrics.some(metric => metric.id === id) && benchmark.providers.some(provider => typeof provider.scores[id] === "number")) assert.ok(ids.includes(id), `${info.id}: ${id} belongs in Key metrics`);
+      }
+      assert.ok(visible.filter(metric => ["seconds", "ms"].includes(metric.unit)).length <= 1, `${info.id}: only one timing belongs in the default view`);
+      assert.ok(!ids.some(id => /p50|p95|meanChars|Delta|cpuDelta/.test(id)), `${info.id}: distribution tails and diagnostics belong in More metrics`);
     }
-    assert.ok(visible.filter(metric => ["seconds", "ms"].includes(metric.unit)).length <= 1, `${info.id}: only one timing belongs in the default view`);
-    assert.ok(!ids.some(id => /p50|p95|meanChars|Delta|cpuDelta/.test(id)), `${info.id}: distribution tails and diagnostics belong in More metrics`);
   }
 });
 
