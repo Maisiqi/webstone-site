@@ -1506,14 +1506,18 @@ test('every overview column keeps its sort and winner styles through reversal an
           // Switch away first so each column starts with its declared best-first direction.
           if(index===0 && comparison.columns.length>1) await React.act(async()=>container.querySelectorAll('.track-results .sort-button')[1].click());
           const priorSort=button.closest('th').getAttribute('aria-sort');
-          const firstDirection=priorSort==='ascending'?'desc':priorSort==='descending'?'asc':col.metric.direction;
+          let firstDirection=col.metric.direction;
+          if(priorSort==='ascending') firstDirection='desc';
+          else if(priorSort==='descending') firstDirection='asc';
           await React.act(async()=>button.click());
           for(let reverse=0;reverse<2;reverse++) {
             const table=container.querySelector('.track-results');
             checkTableStyles(win,table,`${trackId}/${layer}/${language}`);
             const header=table.querySelectorAll('thead th[data-column]')[index];
             const direction=header.getAttribute('aria-sort')==='ascending'?'asc':'desc';
-            const expectedDirection=reverse===0?firstDirection:(firstDirection==='asc'?'desc':'asc');
+            let expectedDirection=firstDirection;
+            if(reverse>0 && firstDirection==='asc') expectedDirection='desc';
+            else if(reverse>0) expectedDirection='asc';
             assert.equal(direction,expectedDirection,`${trackId}/${layer}: ${col.metric.id} click ${reverse+1}`);
             const expected=[...candidates].sort((a,b)=>{
               const x=a.results[col.info.id]?.provider.scores[col.metric.id],y=b.results[col.info.id]?.provider.scores[col.metric.id];
