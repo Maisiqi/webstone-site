@@ -16,6 +16,7 @@ const swde: Copy = ["800 archived pages. Full-page exact match uses 740 pages; n
 const zyte: Copy = ["140 product pages, with six empty reference fields across six pages for null handling.", "140 个商品页，空值处理使用 6 页中的 6 个空参考字段。"];
 
 const scopes: Record<string, Copy> = {
+  "lexbench-webfetch-api-v1.0.0": ["530 tasks across eight categories. Recorded scoring revisions differ by method; latency uses the final call and excludes earlier retries.", "8 类任务共 530 题，各方法保留原评分版本；耗时取最终一次调用，不含此前重试。"],
   "lexbench-webfetch-v1": webFetch,
   "lexbench-webfetch-v1.1.0": webFetch,
   "lexbench-webfetch-v2.0.0": webFetch,
