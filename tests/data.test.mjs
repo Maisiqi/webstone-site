@@ -422,7 +422,7 @@ test("navigation groups reject orphaned or duplicate placements and premature pu
   malformed.navigationGroups[0].upcoming = [null];
   assert.throws(() => validateCatalog(malformed), /upcoming track/);
   const premature = structuredClone(catalog);
-  premature.navigationGroups[0].upcoming[0].id = premature.tracks[0].id;
+  premature.navigationGroups[0].upcoming = [{ id: premature.tracks[0].id, name: "Published track", description: "Already available" }];
   assert.throws(() => validateCatalog(premature), /separate from published tracks/);
 });
 

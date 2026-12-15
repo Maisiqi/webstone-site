@@ -360,6 +360,7 @@ test("best values follow each column direction and ignore missing cells", () => 
 
 test("benchmark titles, dataset names and links follow the public dataset catalog", () => {
   const expected: Record<string, { name: string; datasetName: string; datasetUrl?: string }> = {
+    "lexbench-webfetch-api": { name: "LexBench Web Fetch API", datasetName: "LexBench-Web-Fetch" },
     "lexbench-webfetch": { name: "LexBench Web Fetch", datasetName: "LexBench-Web-Fetch" },
     webmainbench: { name: "LexBench WebMainBench", datasetName: "LexBench-WebMainBench" },
     "lexbench-websearch": { name: "LexBench Web Search", datasetName: "LexBench-Web-Search" },
@@ -383,7 +384,7 @@ test("benchmark titles, dataset names and links follow the public dataset catalo
     "lexbench-captcha-access": { name: "LexBench Protected Page Access", datasetName: "captcha", datasetUrl: "https://github.com/lexmount/browserarena/tree/main/src/benchmarks/captcha" },
     "lexbench-captcha-text": { name: "LexBench CAPTCHA Text Demo", datasetName: "captcha", datasetUrl: "https://github.com/lexmount/browserarena/tree/main/src/benchmarks/captcha" },
   };
-  assert.deepEqual(catalog.tracks.map(track => track.name), ["Web Fetch", "Web Search", "Web Extract", "Trajectory Replay", "BrowserArena", "Browser Use", "CAPTCHA"]);
+  assert.deepEqual(catalog.tracks.map(track => track.name), ["Web Fetch", "Web Search", "Web Extract", "Trajectory Replay", "BrowserArena", "Browser Use", "CAPTCHA", "Web Fetch API"]);
   for (const benchmark of catalog.benchmarks) {
     assert.equal(benchmark.name, expected[benchmark.id].name);
     assert.equal(benchmark.datasetName, expected[benchmark.id].datasetName);

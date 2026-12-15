@@ -131,6 +131,18 @@
       "urls": {
         "en": "https://yours.lexmount.cn/artifact-site/s/DGZ80Qaxb-1Z"
       }
+    },
+    "lexbench-webfetch-api-v1.0.0": {
+      "publishedAt": "2026-12-15T16:38:43.168Z",
+      "title": "Web Fetch APIs: task success and latency across 530 cases",
+      "summary": "Thirteen retrieval methods across eight task categories, with per-task checks and final-call timing.",
+      "benchmarkIds": [
+        "lexbench-webfetch-api"
+      ],
+      "originalLanguage": "zh",
+      "urls": {
+        "zh": "https://yours.lexmount.cn/artifact-site/s/nVEOrN2XAk30"
+      }
     }
   },
   "evaluations": {
