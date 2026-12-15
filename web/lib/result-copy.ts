@@ -1,6 +1,16 @@
 import type { Language } from "./i18n.ts";
 import { canonicalVersion } from "./result-version.mjs";
 
+// Task populations from LexBench-Web-Fetch/VERSIONING.md. A result release
+// can change methods or scoring while retaining the same set of URLs.
+export const taskSetVersions: Readonly<Partial<Record<string, string>>> = {
+  "lexbench-webfetch-v1": "v1.0.0",
+  "lexbench-webfetch-v1.1.0": "v1.0.0",
+  "lexbench-webfetch-v2.0.0": "v1.0.0",
+  "lexbench-webfetch-v2.1.0": "v1.0.0",
+  "lexbench-webfetch-api-v1.0.0": "v3.0.0",
+};
+
 type Copy = [english: string, chinese: string];
 
 const webFetch: Copy = [

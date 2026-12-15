@@ -438,6 +438,7 @@ test("every published benchmark edition shares table and radar controls in both 
           assert.equal(categoryButton.getAttribute("aria-pressed"), "true", report.id);
           assert.equal(table.querySelectorAll(".category-head").length, definition.categories.length, report.id);
         }
+        assert.equal([...container.querySelectorAll(".table-controls button")].some(button => button.textContent === "Key metrics"), extras, report.id);
         assert.equal(Boolean(more), extras, report.id + " extra metric control");
         if (extras) {
           const initialColumns = table.querySelectorAll("th").length;
@@ -665,7 +666,7 @@ test("homepage counts reports instead of historical result editions and uses the
   try {
     win.document.body.innerHTML=renderToStaticMarkup(React.createElement(Home,{catalog,snapshots,t:translator('zh',catalog)}));
     const stats=[...win.document.querySelectorAll('.overview-stats > div')].map(item=>[item.querySelector('dt').textContent,Number(item.querySelector('dd').textContent)]);
-    assert.deepEqual(stats,[['评测方向',7],['评测基准',19],['评测报告',evaluationReports(catalog,snapshots).length]]);
+    assert.deepEqual(stats,[['评测方向',7],['评测基准',18],['评测报告',evaluationReports(catalog,snapshots).length]]);
     const logo=readFileSync(new URL('../web/public/brand/webstone.png',import.meta.url));
     assert.deepEqual([...logo.subarray(0, 8)], [137,80,78,71,13,10,26,10]);
     assert.match(readFileSync(new URL('../README.md',import.meta.url),'utf8'),/web\/public\/brand\/webstone\.png/);
@@ -994,7 +995,7 @@ test("benchmark examples remain usable when a requested result version is missin
     assert.ok(win.document.querySelector('.empty-state'));
     await React.act(async () => win.document.querySelector('.benchmark-links .example-open').click());
     assert.equal(win.document.querySelectorAll('.example-dialog[open]').length, 1);
-    assert.ok(win.document.querySelector('.example-source').textContent.includes('article-030'));
+    assert.ok(win.document.querySelector('.example-source').textContent.includes('static-simple'));
   } finally { await React.act(async () => root.unmount()); await win.happyDOM.close(); [globalThis.window, globalThis.document, globalThis.fetch, globalThis.IS_REACT_ACT_ENVIRONMENT] = prior; }
 });
 

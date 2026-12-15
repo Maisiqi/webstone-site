@@ -143,6 +143,19 @@ for(const report of reports) {
   test(`${result.id} ${report.version}: every metric and visible column`,async({page},testInfo)=>{
     const language=testInfo.project.metadata.language;
     await open(page,`/?benchmark=${result.id}&version=${report.version}`,language);
+    await expect(page.locator('label[for="result-version"]')).toHaveText(language==='en'?'Result version':'结果版本');
+    if (result.id==='lexbench-webfetch-api'||result.id==='lexbench-webfetch') {
+      const edition=result.id==='lexbench-webfetch-api'?'v3.0.0':'v1.0.0';
+      await expect(page.locator('h1')).toHaveText('LexBench Web Fetch');
+      const dataset=page.locator('.benchmark-links a').first();
+      await expect(dataset).toContainText(edition);
+      await expect(dataset).toHaveAttribute('href','https://huggingface.co/datasets/Lexmount/LexBench-Web-Fetch/tree/'+edition);
+    }
+    if (page.viewportSize().width<=390) {
+      const tops=await page.locator('.table-controls button').evaluateAll(buttons=>buttons.map(button=>button.getBoundingClientRect().top));
+      expect(new Set(tops).size).toBeLessThanOrEqual(1);
+      await expect(page.locator('.benchmark-navigation [aria-current="page"]')).toBeInViewport({ratio:0.99});
+    }
     const key=publishedColumns(info,result,false);
     const primary=key.find(column=>column.id===`metric:${def.primaryMetric}`);
     await inspect(page,result.providers,key,primary,primary.direction,false,language);
@@ -169,7 +182,7 @@ for(const report of reports) {
       const cell=page.locator(`tr[data-provider="${row.id}"] td${columnSelector(bestColumn.id)}`);
       if(await cell.count()) {await cell.hover();await expect(cell).toHaveCSS('background-color',hoverBackground);}
     }
-    await page.locator('.table-controls button').filter({hasText:language==='en'?'Key metrics':'关键指标'}).click();
+    if(await more.count())await page.locator('.table-controls button').filter({hasText:language==='en'?'Key metrics':'关键指标'}).click();
     await expect(page.locator('th[data-column^="metric:"]')).toHaveCount(key.filter(column=>column.id.startsWith('metric:')).length);
     const scroll=page.locator('.table-scroll');
     await scroll.evaluate(node=>{node.scrollLeft=node.scrollWidth;});
@@ -305,7 +318,16 @@ test('Resources opens upward beside language controls and track chips stay space
   await expect(page.locator('html')).toHaveAttribute('lang',language);
   await expect(page.locator('.track-card[data-track="browser-use"]')).toBeVisible();
   const menu=page.getByRole('button',{name:language==='en'?'Open navigation':'打开导航',exact:true});
-  if(await menu.isVisible())await menu.click();
+  if(await menu.isVisible()) {
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(menu).toBeFocused();
+    await menu.press('Enter');
+    await expect(page.locator('.sidebar .brand')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeFocused();
+    await menu.click();
+  }
   await expect(page.locator('.sidebar-footer > a')).toHaveCount(0);
   const resources=page.locator('.sidebar-resources summary'),languages=page.locator('.language-control');
   await expect(resources).toBeVisible();
