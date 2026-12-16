@@ -12,17 +12,6 @@ export function orderComparison(rows: ComparisonRow[], column: ComparisonColumn,
     return compareValues(left,right,direction) || a.name.localeCompare(b.name);
   });
 }
-// Display names only. Membership always comes from the catalog's productId.
-const productNames: Record<string,string> = {
-  brightdata:'Bright Data', browserbase:'Browserbase', cloudflare:'Cloudflare', crawl4ai:'Crawl4AI',
-  firecrawl:'Firecrawl', scrapegraph:'ScrapeGraphAI', zyte:'Zyte', 'yuanbao-search':'Yuanbao Search',
-  bocha:'Bocha', browsercode:'BrowserCode', 'browser-use':'Browser Use', 'google-computer-use':'Google Computer Use',
-  ouroboros:'Ouroboros', 'claude-computer-use':'Claude Computer Use', moli:'Moli', aside:'Aside',
-  dassi:'Dassi', 'microsoft-cuawright':'Microsoft CUAWright', 'browser-control':'browser-control',
-  alumnium:'Alumnium', 'h-company-surfer':'H Company Surfer', skyvern:'Skyvern', diffbot:'Diffbot',
-  oxylabs:'Oxylabs', scrapfly:'Scrapfly', stagehand:'Stagehand', tavily:'Tavily', zai:'Z.AI',
-  deepseek:'DeepSeek', exa:'Exa', kimi:'Kimi', 'claude-web-fetch':'Claude Web Fetch',
-};
 export type Choices = Record<string, Record<string,string>>;
 export function trackComparison(catalog: Catalog, snapshots: Snapshot[], trackId: string, layer = 'L1', choices: Choices = {}) {
   const track = catalog.tracks.find(track => track.id === trackId && track.overview);
@@ -47,7 +36,7 @@ export function trackComparison(catalog: Catalog, snapshots: Snapshot[], trackId
       if (seen.has(method.id)) throw new Error(`Ambiguous overview method: ${trackId}/${method.id}/${id}`);
       seen.add(method.id);
       const product = method.productId;
-      const row: ComparisonRow = grouped.get(product) ?? {id:product,name:productNames[product] ?? method.name,results:{}};
+      const row: ComparisonRow = grouped.get(product) ?? {id:product,name:Object.hasOwn(catalog.productNames,product) ? catalog.productNames[product] : product,results:{}};
       const cell = row.results[id] ??= {provider,column,variants:[]};
       cell.variants.push(provider);
       if (typeof provider.scores[column.metric.id] === 'number' &&

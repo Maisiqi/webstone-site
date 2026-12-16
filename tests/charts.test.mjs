@@ -1624,6 +1624,10 @@ test('a product keeps all measured configurations and one selected score per ben
   const id='lexbench-headless-372';
   const current=trackComparison(catalog,reports,'trajectory-replay');
   assert.equal(current.rows.filter(row=>row.results[id]).length,1);
+  const renamed={...catalog,productNames:{...catalog.productNames,moli:'Renamed browser'}};
+  const updated=trackComparison(renamed,reports,'trajectory-replay');
+  assert.equal(updated.rows.find(row=>row.id==='moli').name,'Renamed browser');
+  assert.equal(updated.profile.providers.find(row=>row.id==='moli').name,'Renamed browser');
   const cell=current.rows.find(row=>row.id==='moli').results[id];
   assert.equal(cell.variants.length,7);
   for(const report of reports) for(const benchmark of report.benchmarks) benchmark.providers.reverse();

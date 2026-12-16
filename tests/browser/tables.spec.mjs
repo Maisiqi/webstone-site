@@ -202,7 +202,7 @@ function overview(track,layer) {
   for(const column of columns)for(const provider of [...(column.result?.providers??[])].sort((a,b)=>catalog.methods.findIndex(m=>m.providerIds.includes(a.id))-catalog.methods.findIndex(m=>m.providerIds.includes(b.id)))){
     const method=catalog.methods.find(method=>method.providerIds.includes(provider.id));
     expect(method,provider.id).toBeTruthy();
-    const row=rows.get(method.productId)??{id:method.productId,name:method.productId,values:{}};
+    const row=rows.get(method.productId)??{id:method.productId,name:catalog.productNames[method.productId]??method.productId,values:{}};
     row.values[column.info.id]??=provider.scores[column.metric.id];rows.set(row.id,row);
   }
   return {columns,rows:[...rows.values()]};
@@ -213,7 +213,7 @@ for(const track of catalog.tracks.filter(track=>track.overview))for(const layer 
     await open(page,`/?track=${track.id}&layer=${layer}`,language);
     const {columns,rows}=overview(track,layer);
     const names=await page.locator('tbody tr').evaluateAll(rows=>Object.fromEntries(rows.map(row=>[row.dataset.provider,row.querySelector('.provider-label strong').textContent])));
-    for(const row of rows)row.name=names[row.id];
+    for(const row of rows)expect(names[row.id]).toBe(row.name);
     expect(await page.locator('.track-results thead').evaluate(el=>el.offsetHeight)).toBeLessThanOrEqual(66);
     await inspect(page,rows,columns,columns[0],columns[0].direction,true,language);
     const final=await sortEach(page,rows,columns,columns[0],true,language);

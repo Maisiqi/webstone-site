@@ -43,6 +43,10 @@ export default function Insights({ benchmark, t, caption, heading, preserveOrder
   const profileLabel = (provider: Provider) =>
     [methodName(provider), ...axes.map(axis => `${axis.label}: ${axis.display(provider)}`)].join(" · ");
 
+  let status;
+  if (productRadar && !providers.length) status = t("No products have results for every selected benchmark.");
+  else if (!visible.length) status = t(productRadar ? "Select a product to show its results." : "Select a method to show its results.");
+
   function renderChart() {
     if (axes.length >= 3) return (<svg viewBox="-285 -173 570 346" role="img" aria-label={t("Capability profile")} aria-describedby={descriptionId}>
           <desc id={descriptionId}>{visible.map(({ provider }) => profileLabel(provider)).join(". ")}</desc>
@@ -125,7 +129,7 @@ export default function Insights({ benchmark, t, caption, heading, preserveOrder
       <div className="radar-scroll" tabIndex={0} role="region" aria-label={t("Capability profile")}>
         {renderChart()}
       </div>
-      {productRadar && !providers.length ? <p role="status">{t("No products have results for every selected benchmark.")}</p> : visible.length === 0 && <p role="status">{t(productRadar?"Select a product to show its results.":"Select a method to show its results.")}</p>}
+      {status && <p role="status">{status}</p>}
       {caption !== "" && <figcaption>
         {t(caption ?? (defaultAxisCount < 3 ? "Quality score (% of maximum)" : "Quality and category axes show a share of the maximum. Lower latency, memory and measured cost plot farther out when reported."))}
       </figcaption>}
