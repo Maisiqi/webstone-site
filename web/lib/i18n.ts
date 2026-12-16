@@ -4,6 +4,23 @@ export type Language = "en" | "zh";
 export const LANGUAGE_KEY = "webstone-language";
 
 const chinese: Record<string, string> = {
+  "Product": "产品",
+  "product": "个产品",
+  "products": "个产品",
+  "benchmark": "个评测基准",
+  "Default": "默认配置",
+  "All products": "全部产品",
+  "Find a product": "搜索产品",
+  "Products to compare": "选择对比产品",
+  "No matching products": "没有匹配的产品",
+  "Tested configurations": "实测配置",
+  "Bar charts": "柱状图",
+  "Select a product to show its results.": "选择产品后即可查看成绩。",
+  "No products have results for every benchmark.": "暂无覆盖全部基准的产品。",
+  "Charts": "图表",
+  "Choose at least three benchmarks. Only products with scores for all selected benchmarks appear.": "至少选择三项基准。雷达图只显示所选各项成绩齐全的产品。",
+  "No products have results for every selected benchmark.": "暂无产品覆盖所选的全部基准。",
+  "Choose a configuration for each benchmark. The table and charts start with the first scored configuration in the catalog.": "可为每项基准单独选择配置。表格和图表默认使用目录中第一个有成绩的配置。",
   "Evaluation source": "评测来源",
   "Published trajectories": "公开评测轨迹",
   "Report author’s evaluation": "报告作者实测",

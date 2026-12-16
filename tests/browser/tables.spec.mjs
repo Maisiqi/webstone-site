@@ -199,11 +199,11 @@ function overview(track,layer) {
     return {id:`benchmark:${info.id}`,info,report,result,metric,direction:metric.direction,rankable:def.rankable!==false,allowed:def.rankable!==false,reported:def.comparisonMode==='reported',scale:metric.unit==='ratio'?100:metric.unit==='ms'?0.001:1,precision:metric.unit==='ratio'?Math.max(0,metric.decimals-2):metric.decimals,value:row=>row.values[info.id]};
   });
   const rows=new Map();
-  for(const column of columns)for(const provider of column.result?.providers??[]){
+  for(const column of columns)for(const provider of [...(column.result?.providers??[])].sort((a,b)=>catalog.methods.findIndex(m=>m.providerIds.includes(a.id))-catalog.methods.findIndex(m=>m.providerIds.includes(b.id)))){
     const method=catalog.methods.find(method=>method.providerIds.includes(provider.id));
     expect(method,provider.id).toBeTruthy();
-    const row=rows.get(method.id)??{id:method.id,name:method.name,values:{}};
-    row.values[column.info.id]=provider.scores[column.metric.id];rows.set(row.id,row);
+    const row=rows.get(method.productId)??{id:method.productId,name:catalog.productNames[method.productId]??method.productId,values:{}};
+    row.values[column.info.id]??=provider.scores[column.metric.id];rows.set(row.id,row);
   }
   return {columns,rows:[...rows.values()]};
 }
@@ -212,6 +212,9 @@ for(const track of catalog.tracks.filter(track=>track.overview))for(const layer 
     const language=testInfo.project.metadata.language;
     await open(page,`/?track=${track.id}&layer=${layer}`,language);
     const {columns,rows}=overview(track,layer);
+    const names=await page.locator('tbody tr').evaluateAll(rows=>Object.fromEntries(rows.map(row=>[row.dataset.provider,row.querySelector('.provider-label strong').textContent])));
+    for(const row of rows)expect(names[row.id]).toBe(row.name);
+    expect(await page.locator('.track-results thead').evaluate(el=>el.offsetHeight)).toBeLessThanOrEqual(66);
     await inspect(page,rows,columns,columns[0],columns[0].direction,true,language);
     const final=await sortEach(page,rows,columns,columns[0],true,language);
     await page.locator('.table-toolbar .column-views button').nth(1).click();
@@ -431,4 +434,104 @@ test('all overviews retain every published chart and keep wide-screen selectors 
     if(expectedWinner(expected.rows,expected.columns[0])===null)await expect(firstCell).not.toHaveCSS('background-color',winnerBackground);
     else await expect(firstCell).toHaveCSS('background-color',winnerBackground);
   }
+});
+
+function publishedVariant(column,methodId) {
+  const method=catalog.methods.find(item=>item.id===methodId);
+  const provider=column.result.providers.find(item=>method.providerIds.includes(item.id));
+  const value=provider.scores[column.metric.id];
+  assert(numeric(value),methodId);
+  const score=(value*column.scale).toFixed(column.precision)+'%';
+  return {name:provider.name,value,score};
+}
+
+test('Overview switches one product configuration across the table, ranks and bar charts',async({page},testInfo)=>{
+  await open(page,'/?track=webfetch-api',testInfo.project.metadata.language);
+  const {columns:[column],rows}=overview({id:'webfetch-api'},'L1');
+  const local=publishedVariant(column,'firecrawl-local');
+  const rank=value=>String(1+rows.filter(other=>{
+    const score=column.value(other);
+    if(other.id==='firecrawl'||!numeric(score))return false;
+    return column.direction==='asc'?score<value:score>value;
+  }).length);
+  const row=page.locator('tr[data-provider="firecrawl"]');
+  await expect(row).toHaveCount(1);
+  await expect(row.locator('.rank-cell')).toHaveText(rank(column.value(rows.find(item=>item.id==='firecrawl'))));
+  await row.locator('.config-choice').click();
+  const dialog=page.getByRole('dialog');
+  await dialog.getByRole('radio',{name:local.name}).check();
+  await page.keyboard.press('Escape');
+  await expect(row.locator('.config-choice')).toBeFocused();
+  await expect(row.locator('.rank-cell')).toHaveText(rank(local.value));
+  await expect(row.locator('.numeric a')).toHaveText(local.score);
+  await expect(page.locator('.quality-series').filter({hasText:'Firecrawl'}).locator('strong')).toHaveText(local.score);
+  await expect(page.locator('.quality-series').filter({hasText:'Firecrawl'})).toHaveCount(1);
+});
+
+test('Overview radar admits products when they cover the chosen benchmarks',async({page},testInfo)=>{
+  await open(page,'/?track=browser-use',testInfo.project.metadata.language);
+  await page.locator('a[href="#charts"]').click();
+  await page.locator('.overview-chart-controls button').nth(1).click();
+  const {columns,rows}=overview({id:'browser-use'},'L1');
+  const axes=columns.filter(col=>col.rankable && rows.some(row=>numeric(col.value(row))));
+  const complete=selection=>rows.filter(row=>selection.every(col=>numeric(col.value(row)))).length;
+  const selected=axes.filter(col=>['bu-bench-v1','bu-bench-v2-1','odysseys-v1'].includes(col.info.id));
+  const target=selected.find(col=>col.info.id==='bu-bench-v2-1');
+  const variant=publishedVariant(target,'browsercode-claude-opus-5-5-high');
+  await expect(page.locator('.radar-shape')).toHaveCount(complete(axes));
+  await page.locator('.metric-selector summary').click();
+  for(const axis of axes.filter(col=>!selected.includes(col)))await page.locator('.metric-selector').getByRole('checkbox',{name:axis.info.name.replace(/^LexBench /,''),exact:true}).uncheck();
+  await expect(page.locator('.radar-shape')).toHaveCount(complete(selected));
+  await expect(page.locator('.radar-legend')).toContainText('BrowserCode');
+  await expect(page.locator('.metric-selector input:checked:disabled')).toHaveCount(3);
+  await page.keyboard.press('Escape');
+  const row=page.locator('tr[data-provider="browsercode"]');
+  const cell=row.locator(columnSelector(target.id));
+  await cell.locator('.config-choice').click();
+  await page.getByRole('radio',{name:variant.name}).check();
+  await page.keyboard.press('Escape');
+  const series=page.locator('.radar-series[aria-label^="BrowserCode ·"]');
+  expect(await series.getAttribute('aria-label')).toContain(target.info.name+': '+variant.score);
+  await expect(cell.locator('a')).toHaveText(variant.score);
+  await expect(cell.locator('a')).toHaveAttribute('title',variant.name);
+});
+
+test('Overview radar fits its frame and keeps every axis label visible',async({page},testInfo)=>{
+  for(const track of ['captcha','browser-use']){
+    await open(page,'/?track='+track,testInfo.project.metadata.language);
+    await page.locator('.overview-chart-controls button').nth(1).click();
+    const chart=page.locator('.radar-scroll svg');
+    await expect(chart).toBeVisible();
+    const {columns,rows}=overview({id:track},'L1');
+    const names=columns.filter(col=>col.rankable && rows.some(row=>numeric(col.value(row)))).map(col=>col.info.name.replace(/^LexBench /,''));
+    expect(names.length).toBeGreaterThanOrEqual(3);
+    const labels=await chart.locator('.radar-label').evaluateAll(nodes=>nodes.map(node=>[...node.querySelectorAll('tspan')].map(part=>part.textContent).join(' ')));
+    expect(labels).toEqual(names);
+    const clipped=await chart.evaluate(svg=>{
+      const frame=svg.parentElement.getBoundingClientRect();
+      return [...svg.querySelectorAll('.radar-label')].filter(label=>{
+        const box=label.getBoundingClientRect();
+        return box.left<frame.left || box.right>frame.right || box.top<frame.top || box.bottom>frame.bottom;
+      }).map(label=>label.textContent);
+    });
+    expect(clipped).toEqual([]);
+  }
+});
+
+test('dragging product details onto the backdrop keeps the dialog open',async({page},testInfo)=>{
+  const language=testInfo.project.metadata.language;
+  await open(page,'/?track=webfetch-api',language);
+  const button=page.locator('tr[data-provider="firecrawl"] .config-choice');
+  await expect(button).toHaveAccessibleName(language==='zh'?/方案配置/:/Configuration/);
+  await button.click();
+  const dialog=page.getByRole('dialog');
+  await expect(dialog.locator('.method-identity')).toContainText(language==='zh'?'产品 ID':'Product ID');
+  const id=await dialog.locator('.method-identity code').boundingBox();
+  await page.mouse.move(id.x+2,id.y+id.height/2);
+  await page.mouse.down();
+  await page.mouse.move(page.viewportSize().width-3,id.y+id.height/2,{steps:10});
+  await page.mouse.up();
+  await expect(dialog).toBeVisible({timeout:1000});
+  await page.mouse.click(3,3);
+  await expect(dialog).toBeHidden();
 });

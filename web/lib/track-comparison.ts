@@ -2,7 +2,7 @@ import { rankableMetric, compareValues, compareVersions, resolveBenchmark, type 
 import { methodIdentity } from './methods.ts';
 
 export type ComparisonColumn = { info: BenchmarkInfo; benchmark: Benchmark | null; metric: Metric; snapshot: Snapshot | null };
-export type ComparisonRow = { id: string; name: string; results: Record<string, { provider: Provider; column: ComparisonColumn }> };
+export type ComparisonRow = { id: string; name: string; results: Record<string, { provider: Provider; variants: Provider[]; column: ComparisonColumn }> };
 export function coverage(row: ComparisonRow, columns: ComparisonColumn[]) {
   return columns.filter(column => typeof row.results[column.info.id]?.provider.scores[column.metric.id] === 'number').length;
 }
@@ -12,7 +12,8 @@ export function orderComparison(rows: ComparisonRow[], column: ComparisonColumn,
     return compareValues(left,right,direction) || a.name.localeCompare(b.name);
   });
 }
-export function trackComparison(catalog: Catalog, snapshots: Snapshot[], trackId: string, layer = 'L1') {
+export type Choices = Record<string, Record<string,string>>;
+export function trackComparison(catalog: Catalog, snapshots: Snapshot[], trackId: string, layer = 'L1', choices: Choices = {}) {
   const track = catalog.tracks.find(track => track.id === trackId && track.overview);
   if (!track) return null;
   const columns: ComparisonColumn[] = catalog.benchmarks.filter(bench => bench.trackId === trackId && (!bench.outputLayer || bench.outputLayer === layer)).map(info => {
@@ -25,12 +26,23 @@ export function trackComparison(catalog: Catalog, snapshots: Snapshot[], trackId
   });
   if (!columns.length) return null;
   const grouped = new Map<string,ComparisonRow>();
-  for (const column of columns) for (const provider of column.benchmark?.providers ?? []) {
-    const method = methodIdentity(catalog,provider.id);
-    const row = grouped.get(method.id) ?? {id:method.id,name:method.name,results:{}};
-    if (row.results[column.info.id]) throw new Error(`Ambiguous overview method: ${trackId}/${method.id}/${column.info.id}`);
-    row.results[column.info.id] = {provider,column};
-    grouped.set(method.id,row);
+  for (const column of columns) {
+    const id = column.info.id;
+    const seen = new Set<string>();
+    const measurements = (column.benchmark?.providers ?? []).map(provider => ({provider, method:methodIdentity(catalog,provider.id)}));
+    // Catalog order is independent of the scores and the order in each result file.
+    measurements.sort((a,b) => catalog.methods.indexOf(a.method) - catalog.methods.indexOf(b.method));
+    for (const {provider,method} of measurements) {
+      if (seen.has(method.id)) throw new Error(`Ambiguous overview method: ${trackId}/${method.id}/${id}`);
+      seen.add(method.id);
+      const product = method.productId;
+      const row: ComparisonRow = grouped.get(product) ?? {id:product,name:Object.hasOwn(catalog.productNames,product) ? catalog.productNames[product] : product,results:{}};
+      const cell = row.results[id] ??= {provider,column,variants:[]};
+      cell.variants.push(provider);
+      if (typeof provider.scores[column.metric.id] === 'number' &&
+        (choices[id]?.[product] === provider.id || typeof cell.provider.scores[column.metric.id] !== 'number')) cell.provider = provider;
+      grouped.set(product,row);
+    }
   }
   const rows = orderComparison([...grouped.values()],columns[0],columns[0].metric.direction);
   const metrics = columns.filter(({benchmark}) => rankableMetric(benchmark??{})).map(({info,metric,benchmark}) => ({...metric,comparisonMode:benchmark?.comparisonMode ?? metric.comparisonMode,id:`${info.id}:${metric.id}`,label:info.name.replace(/^LexBench /,'')}));

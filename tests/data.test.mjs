@@ -609,3 +609,9 @@ test('evaluation source annotations bind to an exact published result and method
     assert.throws(()=>validateEvaluationSources(invalid,files),/Invalid evaluation source/);
   }
 });
+
+test('catalog product labels refer to registered products and cannot be blank',()=>{
+  for(const change of [{moli:'  '},{'unknown-product':'Unknown'}]){
+    assert.throws(()=>validateCatalog({...catalog,productNames:{...catalog.productNames,...change}}),/product display name/);
+  }
+});

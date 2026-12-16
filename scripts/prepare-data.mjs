@@ -62,6 +62,8 @@ export function validateCatalog(catalog) {
   }
   if (new Set(methodMembers).size !== methodMembers.length) throw new Error("Ambiguous global method identity");
   if (Object.keys(catalog.providerUrls).some(id => !methodMembers.includes(id))) throw new Error("Missing global method identity");
+  if (!record(catalog.productNames) || Object.entries(catalog.productNames).some(([id,name]) =>
+    !catalog.methods.some(method=>method.productId===id) || typeof name!=="string" || !name.trim())) throw new Error("Invalid product display name");
   if (catalog.pricingSources !== undefined && (!record(catalog.pricingSources) || Object.entries(catalog.pricingSources).some(([id, sources]) =>
     !Object.hasOwn(catalog.providerUrls, id) || !Array.isArray(sources) || sources.length === 0 || sources.some(source =>
       !record(source) || typeof source.label !== "string" || !source.label.trim() || !publicEvidenceUrl(source.url))))) throw new Error("Invalid official pricing sources");

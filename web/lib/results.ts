@@ -29,6 +29,7 @@ export type BenchmarkInfo = {
 };
 export type MethodIdentity = { id: string; productId: string; name: string; providerIds: string[] };
 export type Catalog = {
+  productNames: Record<string,string>;
   methods: MethodIdentity[];
   schemaVersion: number;
   translations?: { zh: Record<string, string>; en?: Record<string, string> };
