@@ -251,7 +251,7 @@ export default function Dashboard() {
 
   function renderResults() {
     if (!entries || !catalog) return null;
-    if (overviewTrack) return <TrackResults key={overviewTrack} catalog={catalog} snapshots={snapshots} trackId={overviewTrack} layer={overviewLayer} onLayer={value=>{window.scrollTo({top:0,left:0,behavior:"instant"});setOverviewLayer(value);}} t={t} language={language}/>;
+    if (overviewTrack) return <TrackResults key={overviewTrack+overviewLayer} catalog={catalog} snapshots={snapshots} trackId={overviewTrack} layer={overviewLayer} onLayer={value=>{window.scrollTo({top:0,left:0,behavior:"instant"});setOverviewLayer(value);}} t={t} language={language}/>;
     if (!selection.benchmark) return <Home catalog={catalog} snapshots={snapshots} t={t} language={language}/>;
     const hasExtraMetrics = benchmark && decisionMetrics(benchmark, true, benchmark.primaryMetric).length >
       decisionMetrics(benchmark, false, benchmark.primaryMetric).length;
@@ -389,6 +389,7 @@ export default function Dashboard() {
           </div>
         </div>
         <div className="topbar-actions">
+          {overviewTrack && <a className="download-link" href="#charts">{t("Charts")} <ArrowDown size={15} aria-hidden="true"/></a>}
           {entry && <a className="download-link" href={`/results/${entry.file}`} download aria-label={t("Download Report")}><ArrowDownToLine size={17} aria-hidden="true" /><span>{t("Download Report")}</span></a>}
           <a className="submit-result-link" href={SUBMISSION_URL} target="_blank" rel="noreferrer">{t("Submit results")} <ArrowUpRight size={13} aria-hidden="true" /></a>
         </div>

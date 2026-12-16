@@ -87,15 +87,16 @@ Use a horizontal comparison when only one or two dimensions are available.
 All local Tracks offer a Track Overview before their
 benchmark tabs. It compares current published results across the constituent
 benchmarks without becoming a new benchmark or inventing an overall score.
-Retain all methods and missing cells. The global method registry aligns browser
-releases while showing the tested configuration beside each result;
-service and model variants remain distinct. Table cells link to their exact
-benchmark editions. Every constituent benchmark stays visible, including an empty
-one. Show method coverage and offer a complete-coverage filter. Sort by the first
-primary score with missing values last. Rank the selected benchmark column without a combined rank. Default charts retain every published primary metric separately by benchmark; the optional multi-benchmark
-radar admits only complete profiles. Search overviews retain the L1/L2/L3 distinction.
-Method details show the method ID, product ID, tested configurations and current
-published results. A shared URL never establishes method equivalence.
+Group rows by the catalog product ID. Each cell starts with the first method
+in catalog order that has a primary score. Readers can switch configurations
+independently for each benchmark. Show the tested configuration and link the
+score to its exact edition. Keep missing cells empty and show product coverage
+across all constituent benchmarks. Rank by one primary score at a time, starting
+with the first benchmark and placing missing values last. Bar charts follow the
+same selections. Radar charts require scores on all selected benchmarks, with
+at least three axes. Search overviews retain the L1/L2/L3 distinction.
+Product details list method IDs, configurations, scores and sources.
+A shared URL never establishes method equivalence.
 
 Keep auxiliary sidebar resources behind a compact footer menu beside the language
 switch, opening above it. The footer has no separate GitHub Star link; evaluation

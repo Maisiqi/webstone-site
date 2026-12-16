@@ -199,11 +199,11 @@ function overview(track,layer) {
     return {id:`benchmark:${info.id}`,info,report,result,metric,direction:metric.direction,rankable:def.rankable!==false,allowed:def.rankable!==false,reported:def.comparisonMode==='reported',scale:metric.unit==='ratio'?100:metric.unit==='ms'?0.001:1,precision:metric.unit==='ratio'?Math.max(0,metric.decimals-2):metric.decimals,value:row=>row.values[info.id]};
   });
   const rows=new Map();
-  for(const column of columns)for(const provider of column.result?.providers??[]){
+  for(const column of columns)for(const provider of [...(column.result?.providers??[])].sort((a,b)=>catalog.methods.findIndex(m=>m.providerIds.includes(a.id))-catalog.methods.findIndex(m=>m.providerIds.includes(b.id)))){
     const method=catalog.methods.find(method=>method.providerIds.includes(provider.id));
     expect(method,provider.id).toBeTruthy();
-    const row=rows.get(method.id)??{id:method.id,name:method.name,values:{}};
-    row.values[column.info.id]=provider.scores[column.metric.id];rows.set(row.id,row);
+    const row=rows.get(method.productId)??{id:method.productId,name:method.productId,values:{}};
+    row.values[column.info.id]??=provider.scores[column.metric.id];rows.set(row.id,row);
   }
   return {columns,rows:[...rows.values()]};
 }
@@ -212,6 +212,9 @@ for(const track of catalog.tracks.filter(track=>track.overview))for(const layer 
     const language=testInfo.project.metadata.language;
     await open(page,`/?track=${track.id}&layer=${layer}`,language);
     const {columns,rows}=overview(track,layer);
+    const names=await page.locator('tbody tr').evaluateAll(rows=>Object.fromEntries(rows.map(row=>[row.dataset.provider,row.querySelector('.provider-label strong').textContent])));
+    for(const row of rows)row.name=names[row.id];
+    expect(await page.locator('.track-results thead').evaluate(el=>el.offsetHeight)).toBeLessThanOrEqual(66);
     await inspect(page,rows,columns,columns[0],columns[0].direction,true,language);
     const final=await sortEach(page,rows,columns,columns[0],true,language);
     await page.locator('.table-toolbar .column-views button').nth(1).click();
@@ -430,5 +433,58 @@ test('all overviews retain every published chart and keep wide-screen selectors 
     const firstCell=page.locator('tbody tr:first-child td.numeric').first();
     if(expectedWinner(expected.rows,expected.columns[0])===null)await expect(firstCell).not.toHaveCSS('background-color',winnerBackground);
     else await expect(firstCell).toHaveCSS('background-color',winnerBackground);
+  }
+});
+
+test('Overview switches one product configuration across the table, ranks and bar charts',async({page},testInfo)=>{
+  await open(page,'/?track=webfetch-api',testInfo.project.metadata.language);
+  const row=page.locator('tr[data-provider="firecrawl"]');
+  await expect(row).toHaveCount(1);
+  await expect(row.locator('.rank-cell')).toHaveText('1');
+  await expect(page.locator('.overview-chart-controls button')).toHaveCount(1);
+  await row.locator('.config-choice').click();
+  const dialog=page.getByRole('dialog');
+  await dialog.getByRole('radio',{name:/Firecrawl Local/}).check();
+  await page.keyboard.press('Escape');
+  await expect(row.locator('.config-choice')).toBeFocused();
+  await expect(row.locator('.rank-cell')).toHaveText('2');
+  await expect(row.locator('.numeric a')).toHaveText('51.9%');
+  await expect(page.locator('.quality-series').filter({hasText:'Firecrawl'}).locator('strong')).toHaveText('51.9%');
+  await expect(page.locator('.quality-series').filter({hasText:'Firecrawl'})).toHaveCount(1);
+});
+
+test('Overview radar admits products when they cover the chosen benchmarks',async({page},testInfo)=>{
+  await open(page,'/?track=browser-use',testInfo.project.metadata.language);
+  await page.locator('a[href="#charts"]').click();
+  await page.locator('.overview-chart-controls button').nth(1).click();
+  await expect(page.locator('.radar-shape')).toHaveCount(1);
+  await page.locator('.metric-selector summary').click();
+  for(const name of ['Online-Mind2Web','WebVoyager','OSWorld'])await page.locator('.metric-selector').getByRole('checkbox',{name}).uncheck();
+  await expect(page.locator('.radar-shape')).toHaveCount(2);
+  await expect(page.locator('.radar-legend')).toContainText('BrowserCode');
+  await expect(page.locator('.metric-selector input:checked:disabled')).toHaveCount(3);
+  await page.keyboard.press('Escape');
+  const row=page.locator('tr[data-provider="browsercode"]');
+  await row.locator('.config-choice').first().click();
+  await page.getByRole('radio',{name:/Claude Opus 5.5/}).check();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.radar-figure desc')).toContainText('75.00%');
+  await expect(row.locator('.numeric a[title*="Claude Opus 5.5"]')).toHaveText('75.00%');
+});
+
+test('Overview radar fits its frame and keeps every axis label visible',async({page},testInfo)=>{
+  for(const track of ['captcha','browser-use']){
+    await open(page,'/?track='+track,testInfo.project.metadata.language);
+    await page.locator('.overview-chart-controls button').nth(1).click();
+    const chart=page.locator('.radar-scroll svg');
+    await expect(chart).toBeVisible();
+    const clipped=await chart.evaluate(svg=>{
+      const frame=svg.parentElement.getBoundingClientRect();
+      return [...svg.querySelectorAll('.radar-label')].filter(label=>{
+        const box=label.getBoundingClientRect();
+        return box.left<frame.left || box.right>frame.right || box.top<frame.top || box.bottom>frame.bottom;
+      }).map(label=>label.textContent);
+    });
+    expect(clipped).toEqual([]);
   }
 });
