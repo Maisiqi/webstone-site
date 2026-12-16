@@ -16,13 +16,17 @@ type Props = {
 
 export default function ProductDetails({row,catalog,t,onChoose,onClose}:Props) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const pressedBackdrop = useRef(false);
+  function isBackdrop(event: React.MouseEvent<HTMLDialogElement>) {
+    const {left,right,top,bottom}=event.currentTarget.getBoundingClientRect();
+    return event.target===event.currentTarget &&
+      (event.clientX<left || event.clientX>right || event.clientY<top || event.clientY>bottom);
+  }
   useEffect(()=>{dialog.current?.showModal();},[]);
   const cells = Object.values(row.results);
   return <dialog ref={dialog} className="method-dialog product-dialog" aria-labelledby="product-title" onClose={onClose}
-    onClick={event=>{
-      const bounds=event.currentTarget.getBoundingClientRect();
-      if(event.target===event.currentTarget && (event.clientX<bounds.left || event.clientX>bounds.right || event.clientY<bounds.top || event.clientY>bounds.bottom)) event.currentTarget.close();
-    }}>
+    onPointerDown={event=>{pressedBackdrop.current=isBackdrop(event);}}
+    onClick={event=>{if(pressedBackdrop.current && isBackdrop(event)) event.currentTarget.close();}}>
     <div className="dialog-heading"><h2 id="product-title">{row.name}</h2>
       <button autoFocus className="icon-button" aria-label={t('Close details')} onClick={()=>dialog.current?.close()}><X size={18}/></button>
     </div>

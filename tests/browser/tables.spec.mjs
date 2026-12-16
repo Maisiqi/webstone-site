@@ -488,3 +488,21 @@ test('Overview radar fits its frame and keeps every axis label visible',async({p
     expect(clipped).toEqual([]);
   }
 });
+
+test('dragging product details onto the backdrop keeps the dialog open',async({page},testInfo)=>{
+  const language=testInfo.project.metadata.language;
+  await open(page,'/?track=webfetch-api',language);
+  const button=page.locator('tr[data-provider="firecrawl"] .config-choice');
+  await expect(button).toHaveAccessibleName(language==='zh'?/方案配置/:/Configuration/);
+  await button.click();
+  const dialog=page.getByRole('dialog');
+  await expect(dialog.locator('.method-identity')).toContainText(language==='zh'?'产品 ID':'Product ID');
+  const id=await dialog.locator('.method-identity code').boundingBox();
+  await page.mouse.move(id.x+2,id.y+id.height/2);
+  await page.mouse.down();
+  await page.mouse.move(page.viewportSize().width-3,id.y+id.height/2,{steps:10});
+  await page.mouse.up();
+  await expect(dialog).toBeVisible({timeout:1000});
+  await page.mouse.click(3,3);
+  await expect(dialog).toBeHidden();
+});

@@ -1429,7 +1429,10 @@ test('comparable overview controls sort scores, filter measured coverage, inspec
       assert.ok(container.querySelector('.method-dialog').open);
       assert.ok(container.querySelector('.method-dialog').textContent.includes('aside-gpt-5-5-high'));
       assert.equal(container.querySelectorAll('.method-history > ul > li').length,2);
-      assert.ok([...container.querySelectorAll('.method-history legend a')].every(a=>a.href.includes('version=v1.0.0')));
+      const editionLinks=[...container.querySelectorAll('.method-history legend a')].map(a=>new URL(a.href).searchParams);
+      assert.deepEqual(editionLinks.map(params=>[params.get('benchmark'),params.get('version')]),[
+        ['bu-bench-v1','v1.0.0'],['online-mind2web','v1.0.0'],
+      ]);
     }finally{await React.act(async()=>root.unmount());await win.happyDOM.close();}
   }}finally{[globalThis.window,globalThis.document,globalThis.IS_REACT_ACT_ENVIRONMENT]=previous;}
 });
