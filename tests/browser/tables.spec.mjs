@@ -477,8 +477,11 @@ test('all overviews retain every published chart and keep wide-screen selectors 
     const chartColumns=expected.columns.filter(column=>column.rankable!==false&&column.result?.providers.some(row=>numeric(row.scores[column.metric.id])));
     await page.locator('.chart-switch button').last().click();
     const headings=await page.locator('.quality-comparison h3').allTextContents();
-    expect(headings.slice(0,chartColumns.length)).toEqual(chartColumns.map(column=>column.info.name.replace(/^LexBench /,'')));
+    if(chartColumns.length===1) expect(headings[0]).toBe(await page.locator('thead .overview-benchmark-link').first().innerText().then(text=>text.trim()));
+    else expect(headings.slice(0,chartColumns.length)).toEqual(chartColumns.map(column=>column.info.name.replace(/^LexBench /,'')));
     const charts=await page.locator('.radar-figure').boundingBox(),selector=await page.locator('.radar-layout > .method-selector').boundingBox();
+    const panel=await page.locator('#charts').boundingBox();
+    expect(Math.abs(selector.x+selector.width-panel.x-panel.width)).toBeLessThan(2);
     expect(selector.x-(charts.x+charts.width)).toBeLessThanOrEqual(20);
     expect(selector.x).toBeGreaterThanOrEqual(charts.x+charts.width);
     await expect(page.locator('tbody tr:first-child .rank-cell')).toHaveText('1');
@@ -628,7 +631,7 @@ test('Every local overview compares the same product and benchmark matrix in bot
     await expect(page.locator('#reports article').first()).toBeVisible();
     const heights=await buttons.evaluateAll(nodes=>nodes.map(el=>el.offsetHeight));
     expect(heights[0]).toBe(heights[1]);
-    const names=scores.map(c=>c.info.name.replace(/^LexBench /,''));
+    const names=scores.length===1 ? [(await page.locator('thead .overview-benchmark-link').first().innerText()).trim()] : scores.map(c=>c.info.name.replace(/^LexBench /,''));
     await expect(buttons.first()).toHaveAttribute('aria-pressed','true');
     const labels=await charts.locator('.radar-axis + title').allTextContents();
     expect(labels.length).toBeGreaterThanOrEqual(3);
@@ -654,14 +657,30 @@ test('Every local overview compares the same product and benchmark matrix in bot
   }
 });
 
-test('home starts each data request once and uses a compact logo',async({page})=>{
+test('home links are usable before scripts and only result views download scores',async({page})=>{
+  const requests=[];
+  page.on('request',request=>{
+    const path=new URL(request.url()).pathname;
+    if(['/benchmarks/catalog.json','/results/reports.json'].includes(path))requests.push(path);
+  });
+  const scripts='**/_next/static/**/*.js*';
+  await page.route(scripts,route=>route.abort());
   await page.goto('/');
-  await page.locator('.track-card').first().waitFor();
-  const resources=await page.evaluate(()=>performance.getEntriesByType('resource').map(e=>[new URL(e.name).pathname,e.initiatorType]));
-  for(const path of ['/benchmarks/catalog.json','/results/reports.json']){
-    expect(resources.filter(([url])=>url===path)).toEqual([[path,'link']]);
-  }
+  await expect(page.locator('.track-card h3 a').first()).toBeVisible();
+  await expect(page.locator('.article-card h3 a').first()).toHaveAttribute('href',/^https:/);
+  await expect(page.locator('.nav-track a').first()).toHaveAttribute('href',/^\/\?track=/);
+  await page.unroute(scripts);
+  await page.reload();
   await expect(page.locator('.brand-mark img').first()).toHaveAttribute('src',/stone-64\.png/);
+  await expect(page.locator('.track-card').first()).toBeVisible();
+  const examples=page.locator('.track-card .example-open').first();
+  await examples.click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  expect(requests).toEqual([]);
+  await page.locator('.track-card h3 a').first().click();
+  await expect(page.locator('.wide-table')).toBeVisible();
+  expect(requests.sort()).toEqual(['/benchmarks/catalog.json','/results/reports.json']);
 });
 
 test('single and selectable configurations share geometry and retain their roles',async({page},testInfo)=>{
@@ -676,4 +695,76 @@ test('single and selectable configurations share geometry and retain their roles
   expect(new Set(boxes.map(box=>JSON.stringify(box))).size).toBe(1);
   await expect(row.locator('button.config-choice').first()).toHaveAttribute('aria-haspopup','dialog');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+});
+
+test('two selected participants share one legend, a scale and aligned bars on both views',async({page},testInfo)=>{
+  for(const query of ['track=webfetch-api','benchmark=lexbench-webfetch-api']){
+    await open(page,'/?'+query,testInfo.project.metadata.language);
+    await page.locator('.chart-switch button').last().click();
+    await page.locator('.method-selection-actions button').last().click();
+    for(const name of ['Firecrawl','Tavily'])await page.locator('.radar-legend label').filter({hasText:name}).first().locator('input').check();
+    const plot=page.locator('.quality-comparison');
+    await expect(plot.locator('.bar-key span')).toHaveCount(2);
+    await expect(plot.locator('.quality-scale')).toHaveCount(1);
+    const positions=await plot.locator('.quality-bar').evaluateAll(bars=>bars.map(el=>{
+      const r=el.getBoundingClientRect();
+      return [Math.round(r.x),Math.round(r.width)];
+    }));
+    expect(positions.length).toBeGreaterThan(4);
+    expect(new Set(positions.map(pair=>pair.join(','))).size).toBe(1);
+    expect(positions[0][1]).toBeGreaterThan(page.viewportSize().width*0.25);
+    const [column]=overview({id:'webfetch-api'},'L1').columns;
+    const expected=['Firecrawl','Tavily'].map(name=>{
+      const method=catalog.methods.find(item=>catalog.productNames[item.productId]===name && column.result.providers.some(p=>item.providerIds.includes(p.id)));
+      return publishedVariant(column,method.id).score;
+    });
+    await expect(plot.locator('section').first().locator('strong')).toHaveText(expected);
+  }
+});
+
+test('the same sidebar link retries a failed result load',async({page})=>{
+  await page.route('**/results/reports.json*',route=>route.abort(),{times:1});
+  await page.goto('/');
+  await page.locator('.track-card .example-open').first().click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  const openTrack=async()=>{
+    const menu=page.locator('.mobile-menu');
+    if(await menu.isVisible())await menu.click();
+    await page.locator('.nav-track a').first().click();
+  };
+  const error=page.locator('main').getByRole('alert');
+  const target=await page.locator('.nav-track a').first().getAttribute('href');
+  await openTrack();
+  await expect(error).toBeVisible();
+  expect(new URL(page.url()).search).toBe(new URL(target,page.url()).search);
+  await openTrack();
+  await expect(page.locator('.wide-table')).toBeVisible();
+  await expect(error).toHaveCount(0);
+});
+
+test('short tables stay compact on wide screens and long tables keep names in view on phones',async({page},testInfo)=>{
+  const mobile=page.viewportSize().width<=390;
+  if(!mobile)await page.setViewportSize({width:1920,height:1080});
+  const views=mobile ? ['track=browser-use','benchmark=lexbench-webfetch-api']
+    : ['track=webfetch-api','benchmark=simpleqa-verified-excerpts'];
+  for(const query of views){
+    await open(page,'/?'+query,testInfo.project.metadata.language);
+    const table=page.locator('.table-scroll');
+    const first=table.locator('tbody tr').first();
+    if(!mobile){
+      const widths=await first.locator('td[data-column]').evaluateAll(cells=>cells.map(cell=>cell.getBoundingClientRect().width));
+      expect(widths.length).toBeGreaterThan(0);
+      expect(Math.max(...widths)).toBeLessThanOrEqual(query.startsWith('track=')?350:165);
+      expect(Math.max(...widths)-Math.min(...widths)).toBeLessThan(2);
+      continue;
+    }
+    const positions=()=>first.locator('.rank-cell, .method-cell, td[data-column]').evaluateAll(cells=>cells.map(cell=>cell.getBoundingClientRect().x));
+    const before=await positions();
+    await table.evaluate(el=>{el.scrollLeft=el.scrollWidth;});
+    const after=await positions();
+    expect(after[2]).toBeLessThan(before[2]);
+    expect(after[0]).toBeCloseTo(before[0],0);
+    expect(after[1]).toBeCloseTo(before[1],0);
+  }
 });
