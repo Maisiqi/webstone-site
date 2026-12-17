@@ -10,7 +10,7 @@ test.beforeEach(async({page})=>{
 // Use published inputs as the oracle; do not import the renderer's sort or winner helpers.
 const catalog=JSON.parse(readFileSync('benchmarks/catalog.json','utf8'));
 const reports=readdirSync('results',{recursive:true}).filter(file=>file.endsWith('-report.json')).sort().map(file=>JSON.parse(readFileSync(`results/${file}`,'utf8')));
-const crossSourceBenches = new Set(['bu-bench-v1','online-mind2web','webvoyager','osworld']);
+const reportMetadata=JSON.parse(readFileSync('reports/metadata.json','utf8'));
 const sortedBackground='rgb(234, 244, 238)';
 const winnerBackground='rgb(238, 248, 241)';
 const hoverBackground='rgb(228, 243, 233)';
@@ -143,6 +143,19 @@ for(const report of reports) {
   test(`${result.id} ${report.version}: every metric and visible column`,async({page},testInfo)=>{
     const language=testInfo.project.metadata.language;
     await open(page,`/?benchmark=${result.id}&version=${report.version}`,language);
+    await expect(page.locator('label[for="result-version"]')).toHaveText(language==='en'?'Result version':'结果版本');
+    if (result.id==='lexbench-webfetch-api'||result.id==='lexbench-webfetch') {
+      const edition=result.id==='lexbench-webfetch-api'?'v3.0.0':'v1.0.0';
+      await expect(page.locator('h1')).toHaveText('LexBench Web Fetch');
+      const dataset=page.locator('.benchmark-links a').first();
+      await expect(dataset).toContainText(edition);
+      await expect(dataset).toHaveAttribute('href','https://huggingface.co/datasets/Lexmount/LexBench-Web-Fetch/tree/'+edition);
+    }
+    if (page.viewportSize().width<=390) {
+      const tops=await page.locator('.table-controls button').evaluateAll(buttons=>buttons.map(button=>button.getBoundingClientRect().top));
+      expect(new Set(tops).size).toBeLessThanOrEqual(1);
+      await expect(page.locator('.benchmark-navigation [aria-current="page"]')).toBeInViewport({ratio:0.99});
+    }
     const key=publishedColumns(info,result,false);
     const primary=key.find(column=>column.id===`metric:${def.primaryMetric}`);
     await inspect(page,result.providers,key,primary,primary.direction,false,language);
@@ -172,7 +185,7 @@ for(const report of reports) {
       const cell=page.locator(`tr[data-provider="${row.id}"] td${columnSelector(bestColumn.id)}`);
       if(await cell.count()) {await cell.hover();await expect(cell).toHaveCSS('background-color',hoverBackground);}
     }
-    await page.locator('.table-controls button').filter({hasText:language==='en'?'Key metrics':'关键指标'}).click();
+    if(await more.count())await page.locator('.table-controls button').filter({hasText:language==='en'?'Key metrics':'关键指标'}).click();
     await expect(page.locator('th[data-column^="metric:"]')).toHaveCount(key.filter(column=>column.id.startsWith('metric:')).length);
     const scroll=page.locator('.table-scroll');
     await scroll.evaluate(node=>{node.scrollLeft=node.scrollWidth;});
@@ -180,6 +193,19 @@ for(const report of reports) {
     const ranks=page.locator('tbody tr:first-child .rank-cell'),box=await scroll.boundingBox();
     const width=await ranks.count() ? (await ranks.boundingBox()).width : 0;
     expect(sticky.position).toBe('sticky');expect(sticky.left).toBeCloseTo(box.x+width+1,0);
+    const controls=page.locator('#charts .chart-switch button');
+    if(def.rankable!==false){
+      await expect(controls).toHaveCount(2);
+      await expect(page.locator('a[href="#charts"]')).toBeVisible();
+      if(await controls.last().isEnabled()){
+        await controls.last().click();
+        const plot=page.locator('.radar-scroll');
+        await expect(plot.locator('.radar-label').first()).toBeVisible();
+        expect(await plot.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+        await controls.first().click();
+        await expect(plot.locator('.quality-comparison')).toBeVisible();
+      }else await expect(controls.last()).toHaveAccessibleDescription(/three|三个/);
+    }
   });
 }
 function overview(track,layer) {
@@ -189,19 +215,26 @@ function overview(track,layer) {
     return {id:`benchmark:${info.id}`,info,report,result,metric,direction:metric.direction,rankable:def.rankable!==false,allowed:def.rankable!==false,reported:def.comparisonMode==='reported',scale:metric.unit==='ratio'?100:metric.unit==='ms'?0.001:1,precision:metric.unit==='ratio'?Math.max(0,metric.decimals-2):metric.decimals,value:row=>row.values[info.id]};
   });
   const rows=new Map();
-  for(const column of columns)for(const provider of column.result?.providers??[]){
+  for(const column of columns)for(const provider of [...(column.result?.providers??[])].sort((a,b)=>catalog.methods.findIndex(m=>m.providerIds.includes(a.id))-catalog.methods.findIndex(m=>m.providerIds.includes(b.id)))){
     const method=catalog.methods.find(method=>method.providerIds.includes(provider.id));
     expect(method,provider.id).toBeTruthy();
-    const row=rows.get(method.id)??{id:method.id,name:method.name,values:{}};
-    row.values[column.info.id]=provider.scores[column.metric.id];rows.set(row.id,row);
+    const row=rows.get(method.productId)??{id:method.productId,name:catalog.productNames[method.productId]??method.productId,values:{}};
+    row.values[column.info.id]??=provider.scores[column.metric.id];rows.set(row.id,row);
   }
   return {columns,rows:[...rows.values()]};
 }
-for(const track of catalog.tracks.filter(track=>track.overview))for(const layer of(track.id==='websearch'?['L1','L2','L3']:['L1'])) {
+const overviewViews=catalog.tracks.filter(track=>track.overview).flatMap(track=>{
+  const layers=new Set(catalog.benchmarks.filter(b=>b.trackId===track.id).map(b=>b.outputLayer??'L1'));
+  return [...layers].map(layer=>({track,layer}));
+});
+for(const {track,layer} of overviewViews) {
   test(`${track.id} ${layer}: all Overview columns and coverage filters`,async({page},testInfo)=>{
     const language=testInfo.project.metadata.language;
     await open(page,`/?track=${track.id}&layer=${layer}`,language);
     const {columns,rows}=overview(track,layer);
+    const names=await page.locator('tbody tr').evaluateAll(rows=>Object.fromEntries(rows.map(row=>[row.dataset.provider,row.querySelector('.provider-label strong').textContent])));
+    for(const row of rows)expect(names[row.id]).toBe(row.name);
+    expect(await page.locator('.track-results thead').evaluate(el=>el.offsetHeight)).toBeLessThanOrEqual(66);
     await inspect(page,rows,columns,columns[0],columns[0].direction,true,language);
     const final=await sortEach(page,rows,columns,columns[0],true,language);
     await page.locator('.table-toolbar .column-views button').nth(1).click();
@@ -233,10 +266,12 @@ test('reported comparisons distinguish source protocols from a shared cohort',as
 
 test('source labels and original links retain numeric ranks, extrema and quality charts',async({page},testInfo)=>{
   const language=testInfo.project.metadata.language;
-  for(const id of crossSourceBenches) {
-    await open(page,`/?benchmark=${id}&version=v1.0.0`,language);
-    const report=reports.find(report=>report.benchmarks[0].id===id&&reportVersion(report.version)==='v1.0.0');
-    const result=report.benchmarks[0],info=catalog.benchmarks.find(info=>info.id===id);
+  const browserUseIds=new Set(catalog.benchmarks.filter(info=>info.trackId==='browser-use').map(info=>info.id));
+  const annotatedReports=reports.filter(report=>browserUseIds.has(report.benchmarks[0].id)&&Object.hasOwn(reportMetadata.evaluations,report.id));
+  expect(annotatedReports.length).toBeGreaterThan(0);
+  for(const report of annotatedReports) {
+    const result=report.benchmarks[0],info=catalog.benchmarks.find(info=>info.id===result.id);
+    await open(page,`/?benchmark=${result.id}&version=${report.version}`,language);
     const extrema=publishedColumns(info,result,false).reduce((count,column)=>{
       const winner=expectedWinner(result.providers,column);
       return count+(winner===null?0:result.providers.filter(row=>column.value(row)===winner).length);
@@ -251,7 +286,7 @@ test('source labels and original links retain numeric ranks, extrema and quality
       const source=page.locator('.method-dialog > .evaluation-source');
       await expect(source).toBeVisible();
       await expect(source.locator('a')).not.toHaveCount(0);
-      const annotation=JSON.parse(readFileSync('reports/metadata.json','utf8')).evaluations[report.id][row.id];
+      const annotation=reportMetadata.evaluations[report.id][row.id];
       const labels={author:['Report author’s evaluation','报告作者实测'],blog:['Official blog','官方博客'],paper:['Research paper','研究论文'],repository:['Public code and results','公开代码与结果'],'model-card':['Model card','模型说明文档'],archive:['Published trajectories','公开评测轨迹']};
       await expect(page.locator(`tr[data-provider="${row.id}"] .evaluation-source-label`)).toHaveText(labels[annotation.origin][language==='zh'?1:0]);
       await expect(source).toContainText(annotation.publisher);
@@ -265,13 +300,24 @@ test('source labels and original links retain numeric ranks, extrema and quality
   await expect(page.locator('.overview-comparisons .quality-comparison')).toHaveCount(expected.columns.filter(column=>column.rankable!==false&&column.result?.providers.some(row=>numeric(row.scores[column.metric.id]))).length);
 });
 
+for(const info of catalog.benchmarks.filter(info=>!reports.some(report=>report.benchmarks[0].id===info.id))) {
+  test(`${info.id}: a definition without published results shows an empty state`,async({page},testInfo)=>{
+    const language=testInfo.project.metadata.language;
+    await page.addInitScript(value=>localStorage.setItem('webstone-language',value),language);
+    await page.goto(`/?benchmark=${info.id}`);
+    await expect(page.locator('html')).toHaveAttribute('lang',language);
+    await expect(page.locator('.empty-state h2')).toHaveText(language==='zh'?'此基准暂无结果':'No results for this benchmark');
+    await expect(page.locator('.wide-table')).toHaveCount(0);
+  });
+}
+
 test('reports fill two grid rows before paging, retain every report and clamp after resizing',async({page},testInfo)=>{
   const language=testInfo.project.metadata.language;
   await page.addInitScript(language=>localStorage.setItem('webstone-language',language),language);
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('lang',language);
   await expect(page.locator('.track-card[data-track="browser-use"]')).toBeVisible();
-  const metadata=JSON.parse(readFileSync('reports/metadata.json','utf8')).reports;
+  const metadata=reportMetadata.reports;
   const ids=Object.entries(metadata).filter(([id])=>reports.some(report=>report.id===id)).sort((a,b)=>b[1].publishedAt.localeCompare(a[1].publishedAt)).map(([id])=>id);
   const grid=page.locator('#reports .article-grid');
   let selectedPage=0;
@@ -293,6 +339,11 @@ test('reports fill two grid rows before paging, retain every report and clamp af
       const shown=await grid.locator('article').evaluateAll(nodes=>nodes.map(node=>node.dataset.report));
       expect(shown).toEqual(ids.slice(pageNumber*size,(pageNumber+1)*size));
       expect(shown.length).toBe(Math.min(size,ids.length-pageNumber*size));
+      const sizes=await grid.locator('article').evaluateAll(nodes=>nodes.map(node=>({
+        height:node.offsetHeight,overflow:node.scrollHeight>node.clientHeight+1||node.scrollWidth>node.clientWidth+1,
+      })));
+      expect(new Set(sizes.map(card=>card.height)).size).toBe(1);
+      expect(sizes.some(card=>card.overflow)).toBe(false);
       seen.push(...shown);selectedPage=pageNumber;
       if(pageNumber+1<Math.ceil(ids.length/size))await next.click();
     }
@@ -309,7 +360,16 @@ test('Resources opens upward beside language controls and track chips stay space
   await expect(page.locator('html')).toHaveAttribute('lang',language);
   await expect(page.locator('.track-card[data-track="browser-use"]')).toBeVisible();
   const menu=page.getByRole('button',{name:language==='en'?'Open navigation':'打开导航',exact:true});
-  if(await menu.isVisible())await menu.click();
+  if(await menu.isVisible()) {
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(menu).toBeFocused();
+    await menu.press('Enter');
+    await expect(page.locator('.sidebar .brand')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeFocused();
+    await menu.click();
+  }
   await expect(page.locator('.sidebar-footer > a')).toHaveCount(0);
   const resources=page.locator('.sidebar-resources summary'),languages=page.locator('.language-control');
   await expect(resources).toBeVisible();
@@ -399,18 +459,145 @@ test('ties, zero, negative deltas, missing values and diagnostic tables render c
 
 test('all overviews retain every published chart and keep wide-screen selectors beside the charts',async({page},testInfo)=>{
   await page.setViewportSize({width:3840,height:1500});
-  for(const [track,layer] of [['webfetch','L1'],['websearch','L1'],['websearch','L2'],['websearch','L3'],['webextract','L1'],['trajectory-replay','L1'],['browser-use','L1']]) {
-    await open(page,`/?track=${track}&layer=${layer}`,testInfo.project.metadata.language);
-    const included=catalog.benchmarks.filter(info=>info.trackId===track&&(!info.outputLayer||info.outputLayer===layer));
+  for(const {track,layer} of overviewViews) {
+    await open(page,`/?track=${track.id}&layer=${layer}`,testInfo.project.metadata.language);
+    const expected=overview(track,layer);
+    const chartColumns=expected.columns.filter(column=>column.rankable!==false&&column.result?.providers.some(row=>numeric(row.scores[column.metric.id])));
     const headings=await page.locator('.benchmark-comparisons h2').allTextContents();
-    expect(headings).toEqual(included.map(info=>info.name.replace(/^LexBench /,'')));
+    expect(headings).toEqual(chartColumns.map(column=>column.info.name.replace(/^LexBench /,'')));
     const charts=await page.locator('.benchmark-comparisons').boundingBox(),selector=await page.locator('.overview-chart-layout > .method-selector').boundingBox();
     expect(selector.x-(charts.x+charts.width)).toBeLessThanOrEqual(20);
     expect(selector.x).toBeGreaterThanOrEqual(charts.x+charts.width);
     await expect(page.locator('tbody tr:first-child .rank-cell')).toHaveText('1');
-    const expected=overview(catalog.tracks.find(info=>info.id===track),layer);
     const firstCell=page.locator('tbody tr:first-child td.numeric').first();
     if(expectedWinner(expected.rows,expected.columns[0])===null)await expect(firstCell).not.toHaveCSS('background-color',winnerBackground);
     else await expect(firstCell).toHaveCSS('background-color',winnerBackground);
+  }
+});
+
+function publishedVariant(column,methodId) {
+  const method=catalog.methods.find(item=>item.id===methodId);
+  const provider=column.result.providers.find(item=>method.providerIds.includes(item.id));
+  const value=provider.scores[column.metric.id];
+  assert(numeric(value),methodId);
+  const score=(value*column.scale).toFixed(column.precision)+'%';
+  return {name:provider.name,value,score};
+}
+
+test('Overview switches one product configuration across the table, ranks and bar charts',async({page},testInfo)=>{
+  await open(page,'/?track=webfetch-api',testInfo.project.metadata.language);
+  const {columns:[column],rows}=overview({id:'webfetch-api'},'L1');
+  const local=publishedVariant(column,'firecrawl-local');
+  const rank=value=>String(1+rows.filter(other=>{
+    const score=column.value(other);
+    if(other.id==='firecrawl'||!numeric(score))return false;
+    return column.direction==='asc'?score<value:score>value;
+  }).length);
+  const row=page.locator('tr[data-provider="firecrawl"]');
+  await expect(row).toHaveCount(1);
+  await expect(row.locator('.rank-cell')).toHaveText(rank(column.value(rows.find(item=>item.id==='firecrawl'))));
+  await row.locator('.config-choice').click();
+  const dialog=page.getByRole('dialog');
+  await dialog.getByRole('radio',{name:local.name}).check();
+  await page.keyboard.press('Escape');
+  await expect(row.locator('.config-choice')).toBeFocused();
+  await expect(row.locator('.rank-cell')).toHaveText(rank(local.value));
+  await expect(row.locator('.numeric a')).toHaveText(local.score);
+  await expect(page.locator('.quality-series').filter({hasText:'Firecrawl'}).locator('strong')).toHaveText(local.score);
+  await expect(page.locator('.quality-series').filter({hasText:'Firecrawl'})).toHaveCount(1);
+});
+
+test('Overview radar admits products when they cover the chosen benchmarks',async({page},testInfo)=>{
+  await open(page,'/?track=browser-use',testInfo.project.metadata.language);
+  await page.locator('a[href="#charts"]').click();
+  await page.locator('.chart-switch button').nth(1).click();
+  const {columns,rows}=overview({id:'browser-use'},'L1');
+  const axes=columns.filter(col=>col.rankable && rows.some(row=>numeric(col.value(row))));
+  const complete=selection=>rows.filter(row=>selection.every(col=>numeric(col.value(row)))).length;
+  const selected=axes.filter(col=>['bu-bench-v1','bu-bench-v2-1','odysseys-v1'].includes(col.info.id));
+  const target=selected.find(col=>col.info.id==='bu-bench-v2-1');
+  const variant=publishedVariant(target,'browsercode-claude-opus-5-5-high');
+  await expect(page.locator('.radar-shape')).toHaveCount(complete(axes));
+  await page.locator('.metric-selector summary').click();
+  for(const axis of axes.filter(col=>!selected.includes(col)))await page.locator('.metric-selector').getByRole('checkbox',{name:axis.info.name.replace(/^LexBench /,''),exact:true}).uncheck();
+  await expect(page.locator('.radar-shape')).toHaveCount(complete(selected));
+  await expect(page.locator('.radar-legend')).toContainText('BrowserCode');
+  await expect(page.locator('.metric-selector input:checked:disabled')).toHaveCount(3);
+  await page.keyboard.press('Escape');
+  const row=page.locator('tr[data-provider="browsercode"]');
+  const cell=row.locator(columnSelector(target.id));
+  await cell.locator('.config-choice').click();
+  await page.getByRole('radio',{name:variant.name}).check();
+  await page.keyboard.press('Escape');
+  const series=page.locator('.radar-series[aria-label^="BrowserCode ·"]');
+  expect(await series.getAttribute('aria-label')).toContain(target.info.name+': '+variant.score);
+  await expect(cell.locator('a')).toHaveText(variant.score);
+  await expect(cell.locator('a')).toHaveAttribute('title',variant.name);
+});
+
+test('Overview radar fits its frame and keeps every axis label visible',async({page},testInfo)=>{
+  for(const track of ['captcha','browser-use']){
+    await open(page,'/?track='+track,testInfo.project.metadata.language);
+    await page.locator('.chart-switch button').nth(1).click();
+    const chart=page.locator('.radar-scroll svg');
+    await expect(chart).toBeVisible();
+    const {columns,rows}=overview({id:track},'L1');
+    const names=columns.filter(col=>col.rankable && rows.some(row=>numeric(col.value(row)))).map(col=>col.info.name.replace(/^LexBench /,''));
+    expect(names.length).toBeGreaterThanOrEqual(3);
+    const labels=await chart.locator('.radar-label').evaluateAll(nodes=>nodes.map(node=>[...node.querySelectorAll('tspan')].map(part=>part.textContent).join(' ')));
+    expect(labels).toEqual(names);
+    const clipped=await chart.evaluate(svg=>{
+      const frame=svg.parentElement.getBoundingClientRect();
+      return [...svg.querySelectorAll('.radar-label')].filter(label=>{
+        const box=label.getBoundingClientRect();
+        return box.left<frame.left || box.right>frame.right || box.top<frame.top || box.bottom>frame.bottom;
+      }).map(label=>label.textContent);
+    });
+    expect(clipped).toEqual([]);
+  }
+});
+
+test('dragging product details onto the backdrop keeps the dialog open',async({page},testInfo)=>{
+  const language=testInfo.project.metadata.language;
+  await open(page,'/?track=webfetch-api',language);
+  const button=page.locator('tr[data-provider="firecrawl"] .config-choice');
+  await expect(button).toHaveAccessibleName(language==='zh'?/方案配置/:/Configuration/);
+  await button.click();
+  const dialog=page.getByRole('dialog');
+  await expect(dialog.locator('.method-identity')).toContainText(language==='zh'?'产品 ID':'Product ID');
+  const id=await dialog.locator('.method-identity code').boundingBox();
+  await page.mouse.move(id.x+2,id.y+id.height/2);
+  await page.mouse.down();
+  await page.mouse.move(page.viewportSize().width-3,id.y+id.height/2,{steps:10});
+  await page.mouse.up();
+  await expect(dialog).toBeVisible({timeout:1000});
+  await page.mouse.click(3,3);
+  await expect(dialog).toBeHidden();
+});
+
+test('Every local overview offers bars and a labelled radar, retaining the product selection',async({page},testInfo)=>{
+  for(const {track,layer} of overviewViews){
+    await open(page,'/?track='+track.id+'&layer='+layer,testInfo.project.metadata.language);
+    const charts=page.locator('#charts'),buttons=charts.locator('.chart-switch button');
+    await expect(buttons).toHaveCount(2);
+    await expect(page.locator('a[href="#reports"]')).toBeVisible();
+    await expect(page.locator('#reports article').first()).toBeVisible();
+    await expect(buttons.first()).toHaveAttribute('aria-pressed','true');
+    await expect(buttons.last()).toBeEnabled();
+    const heights=await buttons.evaluateAll(nodes=>nodes.map(el=>el.offsetHeight));
+    expect(heights[0]).toBe(heights[1]);
+    await buttons.last().click();
+    await expect(charts.locator('.radar-shape').first()).toBeVisible();
+    expect(await charts.locator('.radar-label').count()).toBeGreaterThanOrEqual(3);
+    const {columns}=overview(track,layer);
+    if(columns.length<3){
+      const scope=await charts.locator('.radar-scope').textContent();
+      expect(columns.some(column=>scope.includes(column.info.name))).toBe(true);
+    }
+    const product=charts.locator('.radar-legend label').first();
+    const name=await product.locator('span').evaluate(node=>node.firstChild.textContent);
+    await product.locator('input').uncheck();
+    await buttons.first().click();
+    await expect(charts.locator('.radar-legend label').filter({hasText:name}).first().locator('input')).not.toBeChecked();
   }
 });

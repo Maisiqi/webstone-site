@@ -61,20 +61,41 @@
     "ouroboros-claude-opus-5": "https://github.com/razzant/ouroboros",
     "ouroboros-claude-sonnet-4-6": "https://github.com/razzant/ouroboros",
     "intelligence-indeed-agent": "https://github.com/intelligence-indeed",
-    "claude-computer-use-fable-5": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool"
+    "claude-computer-use-fable-5": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool",
+    "browsercode-gpt-6-1-sol-high": "https://github.com/browser-use/browsercode",
+    "browsercode-claude-opus-5-5-high": "https://github.com/browser-use/browsercode",
+    "browser-use-cloud-native": "https://browser-use.com/",
+    "browsercode-claude-sonnet-5-5-high": "https://github.com/browser-use/browsercode",
+    "browsercode-gpt-5-6-luna-xhigh": "https://github.com/browser-use/browsercode",
+    "browsercode-claude-opus-5": "https://github.com/browser-use/browsercode",
+    "skyvern-claude-opus-5-hybrid": "https://github.com/Skyvern-AI/skyvern",
+    "browsercode-gpt-5-6-luna": "https://github.com/browser-use/browsercode",
+    "browsercode-claude-opus-4-7": "https://github.com/browser-use/browsercode",
+    "claude-opus-4-6-computer-use": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool",
+    "gemini-3-5-flash-computer-use": "https://ai.google.dev/gemini-api/docs/computer-use",
+    "lexmount-light": "https://browser.lexmount.com/",
+    "lexmount-normal": "https://browser.lexmount.com/",
+    "browser-use": "https://browser-use.com/",
+    "browserbase-no-proxy": "https://www.browserbase.com/",
+    "firecrawl-fetch": "https://www.firecrawl.dev/",
+    "cloudflare-markdown": "https://developers.cloudflare.com/browser-run/",
+    "firecrawl-local": "https://github.com/firecrawl/firecrawl/tree/db55e2d7a36f2193fb452078e1191decffec7287/apps/local",
+    "tavily-fetch": "https://www.tavily.com/",
+    "brightdata-unlocker": "https://brightdata.com/products/web-unlocker",
+    "browser-use-fetch": "https://browser-use.com/",
+    "browserbase-fetch": "https://www.browserbase.com/",
+    "claude-web-fetch": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-fetch-tool",
+    "zai-reader": "https://docs.z.ai/api-reference/tools/web-reader",
+    "crawl4ai-cloud": "https://www.crawl4ai.com/",
+    "deepseek-fetch-api": "https://api-docs.deepseek.com/guides/search/",
+    "exa-contents": "https://exa.ai/",
+    "kimi-fetch": "https://platform.kimi.ai/docs/api/tools-fetch"
   },
   "navigationGroups": [
     {
       "id": "web-tools",
       "name": "Web Tools",
-      "description": "Search, extraction and content retrieval APIs.",
-      "upcoming": [
-        {
-          "id": "webfetch-api",
-          "name": "Web Fetch API",
-          "description": "Content retrieval services"
-        }
-      ]
+      "description": "Search, extraction and content retrieval APIs."
     },
     {
       "id": "browsers",
@@ -129,6 +150,20 @@
       "description": "Browser agents",
       "groupId": "browser-automation",
       "overview": {}
+    },
+    {
+      "id": "captcha",
+      "name": "CAPTCHA",
+      "description": "Browser challenge handling",
+      "groupId": "browsers",
+      "overview": {}
+    },
+    {
+      "id": "webfetch-api",
+      "name": "Web Fetch API",
+      "description": "Content retrieval services",
+      "groupId": "web-tools",
+      "overview": {}
     }
   ],
   "benchmarks": [
@@ -139,7 +174,7 @@
       "datasetUrl": "https://huggingface.co/datasets/Lexmount/LexBench-Web-Fetch",
       "reportUrl": "https://yours.lexmount.cn/artifact-site/s/sBygxmqjB5wc",
       "trackId": "webfetch",
-      "description": "Compare live-site retrieval on real websites, from URL to usable content.",
+      "description": "Compare how browsers retrieve content from live webpages, documents and media.",
       "providerLabel": "Method",
       "definitions": [
         {
@@ -386,16 +421,16 @@
         }
       ],
       "example": {
-        "taskId": "article-030",
-        "sourceUrl": "https://huggingface.co/datasets/Lexmount/LexBench-Web-Fetch/blob/e4e036818c48a813f9a40f6e8f350c55e8132c59/data/articles.jsonl",
-        "input": "https://hacks.mozilla.org/2017/02/a-cartoon-intro-to-webassembly/",
+        "taskId": "static-simple",
+        "sourceUrl": "https://huggingface.co/datasets/Lexmount/LexBench-Web-Fetch/blob/300cd58048bb362f4f9b5461888507f6d7db1e51/data/general-web.jsonl",
+        "input": "https://example.com/",
         "steps": [
           "Give the live URL to each retrieval method.",
           "Save returned content and timing; check the required body regions and page content."
         ],
         "outputLabel": "Reference content (excerpt)",
-        "output": "A cartoon intro to WebAssembly\nLin Clark",
-        "check": "The title alone is not a pass. The task checks the required article content; latency is recorded separately."
+        "output": "Example Domain\ndocumentation examples\nLearn more",
+        "check": "Check the page title, the purpose of the example domain, the IANA link and body coverage."
       }
     },
     {
@@ -1819,7 +1854,7 @@
       "name": "BU Bench v1",
       "datasetName": "benchmark",
       "datasetUrl": "https://github.com/browser-use/benchmark",
-      "reportUrl": "https://yours.lexmount.cn/artifact-site/s/m7XSPPvew0gv",
+      "reportUrl": "https://yours.lexmount.cn/artifact-site/s/RjvFUf45sHUd",
       "trackId": "browser-use",
       "description": "Evaluate browser agents on multi-site research, cross-checking and interactive web controls.",
       "providerLabel": "Agent",
@@ -1841,7 +1876,7 @@
               "label": "Cost / task",
               "unit": "usd",
               "direction": "asc",
-              "decimals": 2,
+              "decimals": 3,
               "description": "Reported model cost per task in USD. Lower is better."
             }
           ],
@@ -1858,7 +1893,7 @@
       "name": "Online-Mind2Web",
       "datasetName": "Online-Mind2Web",
       "datasetUrl": "https://huggingface.co/datasets/osunlp/Online-Mind2Web",
-      "reportUrl": "https://yours.lexmount.cn/artifact-site/s/m7XSPPvew0gv",
+      "reportUrl": "https://yours.lexmount.cn/artifact-site/s/RjvFUf45sHUd",
       "trackId": "browser-use",
       "description": "Evaluate browser agents on end-to-end tasks across live websites.",
       "providerLabel": "Agent",
@@ -1880,7 +1915,7 @@
               "label": "Cost / task",
               "unit": "usd",
               "direction": "asc",
-              "decimals": 2,
+              "decimals": 3,
               "description": "Reported model cost per task in USD. Lower is better."
             }
           ],
@@ -1897,7 +1932,7 @@
       "name": "WebVoyager",
       "datasetName": "WebVoyager",
       "datasetUrl": "https://github.com/MinorJerry/WebVoyager",
-      "reportUrl": "https://yours.lexmount.cn/artifact-site/s/m7XSPPvew0gv",
+      "reportUrl": "https://yours.lexmount.cn/artifact-site/s/RjvFUf45sHUd",
       "trackId": "browser-use",
       "description": "Evaluate browser agents across 13 major live websites.",
       "providerLabel": "Agent",
@@ -1919,7 +1954,7 @@
               "label": "Cost / task",
               "unit": "usd",
               "direction": "asc",
-              "decimals": 2,
+              "decimals": 3,
               "description": "Reported model cost per task in USD. Lower is better."
             }
           ],
@@ -1949,7 +1984,7 @@
       "name": "OSWorld",
       "datasetName": "OSWorld",
       "datasetUrl": "https://github.com/xlang-ai/OSWorld",
-      "reportUrl": "https://yours.lexmount.cn/artifact-site/s/m7XSPPvew0gv",
+      "reportUrl": "https://yours.lexmount.cn/artifact-site/s/RjvFUf45sHUd",
       "trackId": "browser-use",
       "description": "Evaluate agents on desktop, browser and local-file workflows in OSWorld.",
       "providerLabel": "Agent",
@@ -1971,7 +2006,7 @@
               "label": "Cost / task",
               "unit": "usd",
               "direction": "asc",
-              "decimals": 2,
+              "decimals": 3,
               "description": "Reported model cost per task in USD. Lower is better."
             }
           ],
@@ -1994,6 +2029,560 @@
         "output": "enable_do_not_track == true",
         "check": "The OSWorld evaluator restarts Chrome and checks the browser preference with an exact_match rule."
       }
+    },
+    {
+      "id": "bu-bench-v2-1",
+      "name": "BU Bench v2.1",
+      "datasetName": "benchmark",
+      "datasetUrl": "https://github.com/browser-use/benchmark",
+      "reportUrl": "https://yours.lexmount.cn/artifact-site/s/RjvFUf45sHUd",
+      "trackId": "browser-use",
+      "description": "Evaluate browser agents on 200 live commercial web tasks with weighted verification rubrics.",
+      "providerLabel": "Agent",
+      "definitions": [
+        {
+          "id": "standard",
+          "primaryMetric": "scoreRate",
+          "metrics": [
+            {
+              "id": "scoreRate",
+              "label": "Score rate",
+              "unit": "percent",
+              "direction": "desc",
+              "decimals": 2,
+              "description": "Weighted rubric score rate across the evaluated BU Bench v2.1 tasks. Higher is better."
+            },
+            {
+              "id": "costPerTask",
+              "label": "Cost / task",
+              "unit": "usd",
+              "direction": "asc",
+              "decimals": 3,
+              "description": "Reported model cost per task in USD. Lower is better."
+            }
+          ],
+          "keyMetricIds": [
+            "scoreRate",
+            "costPerTask"
+          ],
+          "comparisonMode": "reported"
+        }
+      ]
+    },
+    {
+      "id": "odysseys-v1",
+      "name": "Odysseys V1",
+      "datasetName": "Odysseys",
+      "datasetUrl": "https://github.com/ljang0/Odysseys",
+      "reportUrl": "https://yours.lexmount.cn/artifact-site/s/RjvFUf45sHUd",
+      "trackId": "browser-use",
+      "description": "Evaluate browser agents on 200 long-horizon multi-site workflows scored by fine-grained rubrics.",
+      "providerLabel": "Agent",
+      "definitions": [
+        {
+          "id": "standard",
+          "primaryMetric": "scoreRate",
+          "metrics": [
+            {
+              "id": "scoreRate",
+              "label": "Score rate",
+              "unit": "percent",
+              "direction": "desc",
+              "decimals": 2,
+              "description": "Rubric achievement rate across the evaluated Odysseys V1 tasks. Higher is better."
+            },
+            {
+              "id": "costPerTask",
+              "label": "Cost / task",
+              "unit": "usd",
+              "direction": "asc",
+              "decimals": 3,
+              "description": "Reported model cost per task in USD. Lower is better."
+            }
+          ],
+          "keyMetricIds": [
+            "scoreRate",
+            "costPerTask"
+          ],
+          "comparisonMode": "reported"
+        }
+      ]
+    },
+    {
+      "id": "lexbench-captcha-services",
+      "name": "LexBench CAPTCHA Services",
+      "datasetName": "captcha",
+      "datasetUrl": "https://github.com/lexmount/browserarena/tree/main/src/benchmarks/captcha",
+      "reportUrl": "https://yours.lexmount.cn/artifact-site/s/DGZ80Qaxb-1Z",
+      "trackId": "captcha",
+      "description": "Backend acceptance on live Turnstile, reCAPTCHA v2, hCaptcha and GeeTest v3 demo pages. Automatic clearance and solving can both pass.",
+      "providerLabel": "Browser service",
+      "definitions": [
+        {
+          "id": "native-v5",
+          "primaryMetric": "turnstile",
+          "metrics": [
+            {
+              "id": "turnstile",
+              "label": "Turnstile",
+              "unit": "percent",
+              "direction": "desc",
+              "decimals": 1,
+              "description": "Share of attempted sessions accepted by the real Turnstile verifier; dummy test secrets cannot pass."
+            },
+            {
+              "id": "recaptcha",
+              "label": "reCAPTCHA v2",
+              "unit": "percent",
+              "direction": "desc",
+              "decimals": 1,
+              "description": "Share of attempted sessions accepted by Google after the official demo form POST."
+            },
+            {
+              "id": "hcaptcha",
+              "label": "hCaptcha",
+              "unit": "percent",
+              "direction": "desc",
+              "decimals": 1,
+              "description": "Share of attempted sessions accepted by the fixture server with the expected hCaptcha hostname. An invalid fixture is excluded for all methods."
+            },
+            {
+              "id": "geetest",
+              "label": "GeeTest v3",
+              "unit": "percent",
+              "direction": "desc",
+              "decimals": 1,
+              "description": "Share of attempted sessions accepted by the real online GeeTest verifier; offline fallback cannot pass."
+            },
+            {
+              "id": "meanSeconds",
+              "label": "Mean time",
+              "unit": "seconds",
+              "direction": "asc",
+              "decimals": 2,
+              "description": "Total attempt time including session setup, navigation, solving, evidence capture and cleanup, across successful and failed attempts."
+            },
+            {
+              "id": "p50Seconds",
+              "label": "P50 time",
+              "unit": "seconds",
+              "direction": "asc",
+              "decimals": 2,
+              "description": "Total attempt time including session setup, navigation, solving, evidence capture and cleanup, across successful and failed attempts."
+            },
+            {
+              "id": "p95Seconds",
+              "label": "P95 time",
+              "unit": "seconds",
+              "direction": "asc",
+              "decimals": 2,
+              "description": "Total attempt time including session setup, navigation, solving, evidence capture and cleanup, across successful and failed attempts."
+            },
+            {
+              "id": "costPer1000",
+              "label": "Cost / 1,000 attempts",
+              "unit": "usd",
+              "direction": "asc",
+              "decimals": 2,
+              "description": "Actual complete browser and CAPTCHA solver charge per 1,000 attempted fresh sessions. Undisclosed charges remain unavailable."
+            }
+          ],
+          "keyMetricIds": [
+            "turnstile",
+            "recaptcha",
+            "hcaptcha",
+            "geetest",
+            "meanSeconds",
+            "costPer1000"
+          ]
+        }
+      ],
+      "example": {
+        "taskId": "browserarena-v5-recaptcha",
+        "input": "Open Google’s reCAPTCHA v2 demo in a fresh native-solver session.",
+        "steps": [
+          "Create a fresh provider session with its declared solver and proxy settings.",
+          "Submit or observe according to the fixture contract, then retain the independent verdict."
+        ],
+        "outputLabel": "Expected acceptance",
+        "output": "A POST to the demo URL receives Google’s Verification Success page.",
+        "check": "A token, HTTP 200 or an unobserved challenge alone cannot establish this outcome.",
+        "sourceUrl": "https://github.com/lexmount/browserarena/blob/72b4118df9fcf25a0db6792d779260214297bf97/docs/captcha.md",
+        "referenceUrl": "https://www.google.com/recaptcha/api2/demo"
+      }
+    },
+    {
+      "id": "lexbench-captcha-risk",
+      "name": "LexBench CAPTCHA Risk",
+      "datasetName": "captcha",
+      "datasetUrl": "https://github.com/lexmount/browserarena/tree/main/src/benchmarks/captcha",
+      "reportUrl": "https://yours.lexmount.cn/artifact-site/s/DGZ80Qaxb-1Z",
+      "trackId": "captcha",
+      "description": "reCAPTCHA v3 acceptance with a score threshold of 0.5. This measures risk scoring without a visual puzzle.",
+      "providerLabel": "Browser service",
+      "definitions": [
+        {
+          "id": "native-v5",
+          "primaryMetric": "recaptcha-v3",
+          "metrics": [
+            {
+              "id": "recaptcha-v3",
+              "label": "reCAPTCHA v3 ≥ 0.5",
+              "unit": "percent",
+              "direction": "desc",
+              "decimals": 1,
+              "description": "Share of attempted sessions with server success, matching hostname and action, and a reCAPTCHA v3 score of at least 0.5."
+            },
+            {
+              "id": "meanSeconds",
+              "label": "Mean time",
+              "unit": "seconds",
+              "direction": "asc",
+              "decimals": 2,
+              "description": "Total attempt time including session setup, navigation, solving, evidence capture and cleanup, across successful and failed attempts."
+            },
+            {
+              "id": "p50Seconds",
+              "label": "P50 time",
+              "unit": "seconds",
+              "direction": "asc",
+              "decimals": 2,
+              "description": "Total attempt time including session setup, navigation, solving, evidence capture and cleanup, across successful and failed attempts."
+            },
+            {
+              "id": "p95Seconds",
+              "label": "P95 time",
+              "unit": "seconds",
+              "direction": "asc",
+              "decimals": 2,
+              "description": "Total attempt time including session setup, navigation, solving, evidence capture and cleanup, across successful and failed attempts."
+            },
+            {
+              "id": "costPer1000",
+              "label": "Cost / 1,000 attempts",
+              "unit": "usd",
+              "direction": "asc",
+              "decimals": 2,
+              "description": "Actual complete browser and CAPTCHA solver charge per 1,000 attempted fresh sessions. Undisclosed charges remain unavailable."
+            }
+          ],
+          "keyMetricIds": [
+            "recaptcha-v3",
+            "meanSeconds",
+            "costPer1000"
+          ]
+        }
+      ],
+      "example": {
+        "taskId": "browserarena-v5-recaptcha-v3",
+        "input": "Submit the reCAPTCHA v3 demo through the page’s own execute handler.",
+        "steps": [
+          "Create a fresh provider session with its declared solver and proxy settings.",
+          "Submit or observe according to the fixture contract, then retain the independent verdict."
+        ],
+        "outputLabel": "Expected acceptance",
+        "output": "Server success, hostname 2captcha.com, action demo_action and score at least 0.5.",
+        "check": "A token, HTTP 200 or an unobserved challenge alone cannot establish this outcome.",
+        "sourceUrl": "https://github.com/lexmount/browserarena/blob/72b4118df9fcf25a0db6792d779260214297bf97/docs/captcha.md",
+        "referenceUrl": "https://2captcha.com/demo/recaptcha-v3"
+      }
+    },
+    {
+      "id": "lexbench-captcha-access",
+      "name": "LexBench Protected Page Access",
+      "datasetName": "captcha",
+      "datasetUrl": "https://github.com/lexmount/browserarena/tree/main/src/benchmarks/captcha",
+      "reportUrl": "https://yours.lexmount.cn/artifact-site/s/DGZ80Qaxb-1Z",
+      "trackId": "captcha",
+      "description": "Reach usable Walmart search results behind PerimeterX. Visits can pass without receiving a challenge.",
+      "providerLabel": "Browser service",
+      "definitions": [
+        {
+          "id": "native-v5",
+          "primaryMetric": "perimeterx",
+          "metrics": [
+            {
+              "id": "perimeterx",
+              "label": "Page reached",
+              "unit": "percent",
+              "direction": "desc",
+              "decimals": 1,
+              "description": "Share of attempted sessions reaching usable search results for the requested query, with PerimeterX loaded and no visible challenge for five seconds."
+            },
+            {
+              "id": "meanSeconds",
+              "label": "Mean time",
+              "unit": "seconds",
+              "direction": "asc",
+              "decimals": 2,
+              "description": "Total attempt time including session setup, navigation, solving, evidence capture and cleanup, across successful and failed attempts."
+            },
+            {
+              "id": "p50Seconds",
+              "label": "P50 time",
+              "unit": "seconds",
+              "direction": "asc",
+              "decimals": 2,
+              "description": "Total attempt time including session setup, navigation, solving, evidence capture and cleanup, across successful and failed attempts."
+            },
+            {
+              "id": "p95Seconds",
+              "label": "P95 time",
+              "unit": "seconds",
+              "direction": "asc",
+              "decimals": 2,
+              "description": "Total attempt time including session setup, navigation, solving, evidence capture and cleanup, across successful and failed attempts."
+            },
+            {
+              "id": "costPer1000",
+              "label": "Cost / 1,000 attempts",
+              "unit": "usd",
+              "direction": "asc",
+              "decimals": 2,
+              "description": "Actual complete browser and CAPTCHA solver charge per 1,000 attempted fresh sessions. Undisclosed charges remain unavailable."
+            }
+          ],
+          "keyMetricIds": [
+            "perimeterx",
+            "meanSeconds",
+            "costPer1000"
+          ]
+        }
+      ],
+      "example": {
+        "taskId": "browserarena-v5-perimeterx",
+        "input": "Load Walmart search results for desk lamp in a fresh session.",
+        "steps": [
+          "Create a fresh provider session with its declared solver and proxy settings.",
+          "Submit or observe according to the fixture contract, then retain the independent verdict."
+        ],
+        "outputLabel": "Expected acceptance",
+        "output": "Usable matching results with PerimeterX loaded and no visible challenge for five seconds.",
+        "check": "A token, HTTP 200 or an unobserved challenge alone cannot establish this outcome.",
+        "sourceUrl": "https://github.com/lexmount/browserarena/blob/72b4118df9fcf25a0db6792d779260214297bf97/docs/captcha.md",
+        "referenceUrl": "https://www.walmart.com/search?q=desk+lamp"
+      }
+    },
+    {
+      "id": "lexbench-captcha-text",
+      "name": "LexBench CAPTCHA Text Demo",
+      "datasetName": "captcha",
+      "datasetUrl": "https://github.com/lexmount/browserarena/tree/main/src/benchmarks/captcha",
+      "reportUrl": "https://yours.lexmount.cn/artifact-site/s/DGZ80Qaxb-1Z",
+      "trackId": "captcha",
+      "description": "Submit the answer to one fixed text CAPTCHA demo. Its local page check is a compatibility test, not varied OCR accuracy.",
+      "providerLabel": "Browser service",
+      "definitions": [
+        {
+          "id": "native-v5",
+          "primaryMetric": "text",
+          "metrics": [
+            {
+              "id": "text",
+              "label": "Page check",
+              "unit": "percent",
+              "direction": "desc",
+              "decimals": 1,
+              "description": "Share of attempted sessions whose submitted answer passes the fixed demo page’s local check. No vendor server verifies it."
+            },
+            {
+              "id": "meanSeconds",
+              "label": "Mean time",
+              "unit": "seconds",
+              "direction": "asc",
+              "decimals": 2,
+              "description": "Total attempt time including session setup, navigation, solving, evidence capture and cleanup, across successful and failed attempts."
+            },
+            {
+              "id": "p50Seconds",
+              "label": "P50 time",
+              "unit": "seconds",
+              "direction": "asc",
+              "decimals": 2,
+              "description": "Total attempt time including session setup, navigation, solving, evidence capture and cleanup, across successful and failed attempts."
+            },
+            {
+              "id": "p95Seconds",
+              "label": "P95 time",
+              "unit": "seconds",
+              "direction": "asc",
+              "decimals": 2,
+              "description": "Total attempt time including session setup, navigation, solving, evidence capture and cleanup, across successful and failed attempts."
+            },
+            {
+              "id": "costPer1000",
+              "label": "Cost / 1,000 attempts",
+              "unit": "usd",
+              "direction": "asc",
+              "decimals": 2,
+              "description": "Actual complete browser and CAPTCHA solver charge per 1,000 attempted fresh sessions. Undisclosed charges remain unavailable."
+            }
+          ],
+          "keyMetricIds": [
+            "text",
+            "meanSeconds",
+            "costPer1000"
+          ]
+        }
+      ],
+      "example": {
+        "taskId": "browserarena-v5-text",
+        "input": "Let the native solver fill the fixed text CAPTCHA demo, then submit the form.",
+        "steps": [
+          "Create a fresh provider session with its declared solver and proxy settings.",
+          "Submit or observe according to the fixture contract, then retain the independent verdict."
+        ],
+        "outputLabel": "Expected acceptance",
+        "output": "The page displays Captcha is passed successfully! after submission.",
+        "check": "A token, HTTP 200 or an unobserved challenge alone cannot establish this outcome.",
+        "sourceUrl": "https://github.com/lexmount/browserarena/blob/72b4118df9fcf25a0db6792d779260214297bf97/docs/captcha.md",
+        "referenceUrl": "https://2captcha.com/demo/normal"
+      }
+    },
+    {
+      "id": "lexbench-webfetch-api",
+      "name": "LexBench Web Fetch",
+      "datasetName": "LexBench-Web-Fetch",
+      "datasetUrl": "https://huggingface.co/datasets/Lexmount/LexBench-Web-Fetch",
+      "reportUrl": "https://yours.lexmount.cn/artifact-site/s/nVEOrN2XAk30",
+      "trackId": "webfetch-api",
+      "description": "Compare content retrieval APIs and a local baseline on live pages, documents and media.",
+      "providerLabel": "Method",
+      "definitions": [
+        {
+          "id": "reported-530",
+          "comparisonMode": "reported",
+          "primaryMetric": "passRate",
+          "metrics": [
+            {
+              "id": "passRate",
+              "label": "Task success",
+              "unit": "percent",
+              "direction": "desc",
+              "decimals": 1,
+              "description": "Share of the 530 tasks that pass the method's recorded acceptance checks. Published scores retain their original scoring revisions."
+            },
+            {
+              "id": "requestRate",
+              "label": "Request success",
+              "unit": "percent",
+              "direction": "desc",
+              "decimals": 1,
+              "description": "Share of the 530 tasks with a normal response. A normal response can still fail task acceptance."
+            },
+            {
+              "id": "passedMean",
+              "label": "Mean latency (passed tasks)",
+              "unit": "ms",
+              "direction": "asc",
+              "decimals": 0,
+              "description": "Mean final-call duration among tasks passed by this method. Passed-task sets differ across methods; earlier retries and retry waits are excluded."
+            },
+            {
+              "id": "passedP50",
+              "label": "P50 latency (passed tasks)",
+              "unit": "ms",
+              "direction": "asc",
+              "decimals": 0,
+              "description": "Median final-call duration among tasks passed by this method; earlier retries and retry waits are excluded."
+            },
+            {
+              "id": "passedP95",
+              "label": "P95 latency (passed tasks)",
+              "unit": "ms",
+              "direction": "asc",
+              "decimals": 0,
+              "description": "Nearest-rank 95th percentile of final-call duration among tasks passed by this method; earlier retries and retry waits are excluded."
+            },
+            {
+              "id": "finalMean",
+              "label": "Mean latency (all tasks)",
+              "unit": "ms",
+              "direction": "asc",
+              "decimals": 0,
+              "description": "Mean final-call duration across all tasks, including failures; earlier retries and retry waits are excluded."
+            },
+            {
+              "id": "finalP50",
+              "label": "P50 latency (all tasks)",
+              "unit": "ms",
+              "direction": "asc",
+              "decimals": 0,
+              "description": "Median final-call duration across all tasks, including failures; earlier retries and retry waits are excluded."
+            },
+            {
+              "id": "finalP95",
+              "label": "P95 latency (all tasks)",
+              "unit": "ms",
+              "direction": "asc",
+              "decimals": 0,
+              "description": "Nearest-rank 95th percentile of final-call duration across all tasks, including failures; earlier retries and retry waits are excluded."
+            }
+          ],
+          "keyMetricIds": [
+            "passRate",
+            "requestRate",
+            "passedMean"
+          ],
+          "leadingMetricIds": [
+            "requestRate"
+          ],
+          "categories": [
+            {
+              "id": "static",
+              "name": "Static",
+              "criterion": "The recorded static-page acceptance checks pass."
+            },
+            {
+              "id": "dynamic",
+              "name": "Dynamic",
+              "criterion": "The recorded JavaScript-rendered content checks pass."
+            },
+            {
+              "id": "popular",
+              "name": "Popular",
+              "criterion": "The recorded content, record and field requirements pass."
+            },
+            {
+              "id": "antibot",
+              "name": "Anti-bot",
+              "criterion": "The returned target content passes the recorded checks."
+            },
+            {
+              "id": "articles",
+              "name": "Articles",
+              "criterion": "The required article content passes its recorded checks."
+            },
+            {
+              "id": "document",
+              "name": "Documents",
+              "criterion": "The required readable document text is returned."
+            },
+            {
+              "id": "embeddedMedia",
+              "name": "Embedded media",
+              "criterion": "The required media resources embedded in the page are returned."
+            },
+            {
+              "id": "directMedia",
+              "name": "Direct media",
+              "criterion": "The required media file bytes pass validation."
+            }
+          ]
+        }
+      ],
+      "example": {
+        "taskId": "article-030",
+        "sourceUrl": "https://huggingface.co/datasets/Lexmount/LexBench-Web-Fetch/blob/a73ae17aa2a389d08943eb23b322ea6275c09f2a/data/articles.jsonl",
+        "input": "https://hacks.mozilla.org/2017/02/a-cartoon-intro-to-webassembly/",
+        "steps": [
+          "Give the live URL to each retrieval method.",
+          "Save returned content and timing; check the required body regions and page content."
+        ],
+        "outputLabel": "Reference content (excerpt)",
+        "output": "A cartoon intro to WebAssembly\nLin Clark",
+        "check": "The title alone is not a pass. The task checks the required article content; latency is recorded separately."
+      }
     }
   ],
   "translations": {
@@ -2007,7 +2596,7 @@
       "Recorded browser actions": "回放浏览器操作",
       "Structured field extraction": "提取结构化字段",
       "Browser infrastructure benchmarks": "浏览器基础设施评测",
-      "Compare live-site retrieval on real websites, from URL to usable content.": "评测从线上网页获取可用内容的能力。",
+      "Compare how browsers retrieve content from live webpages, documents and media.": "比较浏览器从在线网页、文档和媒体中获取内容的表现。",
       "Task success": "任务成功率",
       "Share of evaluated cases that meet their task-specific pass criteria. The published percentages are retained as supplied. Higher is better.": "通过任务占评测任务的比例，越高越好。",
       "Request success": "请求成功率",
@@ -2142,9 +2731,9 @@
       "Executed pages without a recorded timing measurement. Lower is better.": "没有耗时记录的已测试网页数量，越低越好。",
       "Mean time": "平均耗时",
       "Mean elapsed time in seconds across the recorded timing measurements.": "已记录耗时的算术均值，单位秒。",
-      "P50 time": "耗时中位数",
+      "P50 time": "P50 耗时",
       "Median elapsed time in seconds across the recorded timing measurements.": "已记录耗时的中位数，单位秒。",
-      "P95 time": "耗时 P95",
+      "P95 time": "P95 耗时",
       "95th-percentile elapsed time in seconds across the recorded timing measurements.": "已记录耗时的第 95 百分位，单位秒。",
       "Compare price, SKU and stock extraction from 140 archived product pages.": "从 140 个归档商品页提取价格、SKU 和库存。",
       "Pages where all evaluated product fields are correct. The supplied numerator, denominator and percentage are shown together.": "所有评测字段均正确的网页数，同时显示来源分子、分母与百分比。",
@@ -2198,6 +2787,7 @@
       "Web Fetch and WebMainBench: browser results, timing and scoring": "Web Fetch 与 WebMainBench：浏览器结果、耗时和评分",
       "Final logical-call duration over all 545 pages, including failures. Methods were collected in different batches; these timings are not a controlled same-window speed comparison.": "全部 545 页的最终逻辑调用耗时，保留失败。各方案在不同批次运行，不能作为同一时间窗口内的受控速度比较。",
       "Reference output": "参考输出",
+      "Check the page title, the purpose of the example domain, the IANA link and body coverage.": "检查网页标题、示例域名的用途、IANA 链接和正文覆盖率。",
       "Reference content (excerpt)": "参考内容（节选）",
       "Reference page": "参考网页",
       "Give the live URL to each retrieval method.": "将在线网页 URL 交给各个获取方案。",
@@ -2288,7 +2878,73 @@
       "Select at least one metric.": "请选择至少一项指标。",
       "Quality score (% of maximum)": "质量得分（占满分的百分比）",
       "Configurations": "评测配置",
-      "View benchmark": "查看评测"
+      "View benchmark": "查看评测",
+      "BU Bench v2.1": "BU Bench v2.1",
+      "Odysseys V1": "Odysseys V1",
+      "Evaluate browser agents on 200 live commercial web tasks with weighted verification rubrics.": "在 200 道真实商业网站任务上按加权细则评测浏览器智能体。",
+      "Evaluate browser agents on 200 long-horizon multi-site workflows scored by fine-grained rubrics.": "在 200 道跨站长程任务上按细粒度核验项评测浏览器智能体。",
+      "Weighted rubric score rate across the evaluated BU Bench v2.1 tasks. Higher is better.": "BU Bench v2.1 任务的加权细则得分率，越高越好。",
+      "Rubric achievement rate across the evaluated Odysseys V1 tasks. Higher is better.": "Odysseys V1 任务的细则达成率，越高越好。",
+      "Lexmount Browser Agent v1.5: six-benchmark evaluation report": "Lexmount Browser Agent v1.5 · 6 大权威基准 1,387 题能力评测报告",
+      "Six benchmark comparisons, efficiency changes and per-task failure records for Lexmount Browser Agent v1.5.": "Lexmount Browser Agent v1.5 的六项基准对比、效率变化与逐题失分依据。",
+      "Total attempt time including session setup, navigation, solving, evidence capture and cleanup, across successful and failed attempts.": "全部测试的总耗时，包含会话创建、导航、解题、证据保存与清理，成功和失败均计入。",
+      "Cost / 1,000 attempts": "每千次测试成本",
+      "Actual complete browser and CAPTCHA solver charge per 1,000 attempted fresh sessions. Undisclosed charges remain unavailable.": "每千次新会话测试的完整浏览器与验证码服务实际费用。未披露的费用不按零计算。",
+      "Share of attempted sessions accepted by the real Turnstile verifier; dummy test secrets cannot pass.": "真实 Turnstile 服务端接受的会话占全部已执行会话的比例，测试密钥不能算通过。",
+      "Share of attempted sessions accepted by Google after the official demo form POST.": "向官方演示表单提交后，Google 验证成功的会话占全部已执行会话的比例。",
+      "Share of attempted sessions accepted by the fixture server with the expected hCaptcha hostname. An invalid fixture is excluded for all methods.": "测试服务端验收成功且 hCaptcha hostname 匹配的会话占比。无效测试页对所有方法统一排除。",
+      "Share of attempted sessions accepted by the real online GeeTest verifier; offline fallback cannot pass.": "在线 GeeTest 验证成功的会话占全部已执行会话的比例，离线回退不算通过。",
+      "Share of attempted sessions with server success, matching hostname and action, and a reCAPTCHA v3 score of at least 0.5.": "服务端验证成功、hostname 与 action 匹配且 reCAPTCHA v3 分数至少为 0.5 的会话占比。",
+      "Share of attempted sessions reaching usable search results for the requested query, with PerimeterX loaded and no visible challenge for five seconds.": "达到指定查询的可用搜索结果、加载 PerimeterX 且连续五秒没有可见挑战的会话占比。",
+      "Share of attempted sessions whose submitted answer passes the fixed demo page’s local check. No vendor server verifies it.": "提交答案通过固定演示页本地校验的会话占比；没有验证码厂商服务端验收。",
+      "Backend acceptance on live Turnstile, reCAPTCHA v2, hCaptcha and GeeTest v3 demo pages. Automatic clearance and solving can both pass.": "真实 Turnstile、reCAPTCHA v2、hCaptcha 和 GeeTest v3 演示页的服务端验收。自动放行或解题均可能通过。",
+      "reCAPTCHA v3 acceptance with a score threshold of 0.5. This measures risk scoring without a visual puzzle.": "reCAPTCHA v3 服务端验收，分数阈值为 0.5；测风险评分，不涉及视觉解题。",
+      "Reach usable Walmart search results behind PerimeterX. Visits can pass without receiving a challenge.": "访问 PerimeterX 保护下可用的 Walmart 搜索结果；未触发挑战的访问也可通过。",
+      "Submit the answer to one fixed text CAPTCHA demo. Its local page check is a compatibility test, not varied OCR accuracy.": "提交一个固定文字验证码演示题的答案；页面本地校验测兼容性，不代表多题 OCR 正确率。",
+      "Browser service": "浏览器服务",
+      "Open Google’s reCAPTCHA v2 demo in a fresh native-solver session.": "在启用原生 solver 的新会话中打开 Google reCAPTCHA v2 演示页。",
+      "A POST to the demo URL receives Google’s Verification Success page.": "向演示页 URL 提交 POST 后，Google 返回 Verification Success 页面。",
+      "Submit or observe according to the fixture contract, then retain the independent verdict.": "按测试页协议提交或观察，保存独立验收结果。",
+      "Expected acceptance": "预期验收条件",
+      "A token, HTTP 200 or an unobserved challenge alone cannot establish this outcome.": "仅有令牌、HTTP 200 或未观察到挑战，均不能证明达到该成功条件。",
+      "Submit the reCAPTCHA v3 demo through the page’s own execute handler.": "通过演示页自身的 execute 处理流程提交 reCAPTCHA v3。",
+      "Server success, hostname 2captcha.com, action demo_action and score at least 0.5.": "服务端验收成功，hostname 为 2captcha.com，action 为 demo_action，分数至少为 0.5。",
+      "Load Walmart search results for desk lamp in a fresh session.": "在新会话中打开 Walmart 的 desk lamp 搜索结果。",
+      "Usable matching results with PerimeterX loaded and no visible challenge for five seconds.": "加载 PerimeterX 后，指定查询的搜索结果可用且连续五秒无可见挑战。",
+      "Let the native solver fill the fixed text CAPTCHA demo, then submit the form.": "由原生 solver 填写固定文字验证码演示题，再提交表单。",
+      "The page displays Captcha is passed successfully! after submission.": "提交后页面显示 Captcha is passed successfully!。",
+      "CAPTCHA: benchmark selection and native browser pilot": "验证码基准选型与浏览器服务首批实测",
+      "Separate backend acceptance, risk scores and protected-page access across 60 browser sessions.": "通过 60 次浏览器会话，分别比较服务端验收、风险评分和受保护页面访问。",
+      "Browser challenge handling": "网页验证码处理",
+      "Create a fresh provider session with its declared solver and proxy settings.": "按声明的解题器和代理设置，新建服务商浏览器会话。",
+      "CAPTCHA benchmarks: coverage and four-browser results": "验证码评测：题库覆盖与四种浏览器配置实测",
+      "Eight statistical charts and 120 calls across four configurations, with benchmark selection decisions and separate acceptance, risk, access and text results.": "八张统计图、四种配置的 120 次调用，说明题库取舍，分别展示服务端验收、风险分、页面访问和文字题结果。",
+      "Compare content retrieval APIs and a local baseline on live pages, documents and media.": "比较内容获取 API 与本地基线在真实网页、文档和媒体任务中的表现。",
+      "Articles": "文章",
+      "Mean latency (passed tasks)": "通过任务平均耗时",
+      "P50 latency (passed tasks)": "通过任务 P50 耗时",
+      "P95 latency (passed tasks)": "通过任务 P95 耗时",
+      "Mean latency (all tasks)": "全部任务平均耗时",
+      "P50 latency (all tasks)": "全部任务 P50 耗时",
+      "P95 latency (all tasks)": "全部任务 P95 耗时",
+      "Share of the 530 tasks that pass the method's recorded acceptance checks. Published scores retain their original scoring revisions.": "530 个任务中，通过该方法所保存验收检查的比例；保留原评分版本下的成绩。",
+      "Share of the 530 tasks with a normal response. A normal response can still fail task acceptance.": "530 个任务中正常返回的比例。正常返回仍可能未通过任务验收。",
+      "Mean final-call duration among tasks passed by this method. Passed-task sets differ across methods; earlier retries and retry waits are excluded.": "该方法通过任务的最终一次调用平均耗时。各方法通过的任务不同；不含此前重试及等待。",
+      "Median final-call duration among tasks passed by this method; earlier retries and retry waits are excluded.": "该方法通过任务的最终一次调用耗时中位数，不含此前重试及等待。",
+      "Nearest-rank 95th percentile of final-call duration among tasks passed by this method; earlier retries and retry waits are excluded.": "该方法通过任务的最终一次调用耗时第 95 百分位，采用最近秩法，不含此前重试及等待。",
+      "Mean final-call duration across all tasks, including failures; earlier retries and retry waits are excluded.": "全部任务（包括失败）的最终一次调用平均耗时，不含此前重试及等待。",
+      "Median final-call duration across all tasks, including failures; earlier retries and retry waits are excluded.": "全部任务（包括失败）的最终一次调用耗时中位数，不含此前重试及等待。",
+      "Nearest-rank 95th percentile of final-call duration across all tasks, including failures; earlier retries and retry waits are excluded.": "全部任务（包括失败）的最终一次调用耗时第 95 百分位，采用最近秩法，不含此前重试及等待。",
+      "The recorded static-page acceptance checks pass.": "通过所记录的静态网页验收检查。",
+      "The recorded JavaScript-rendered content checks pass.": "通过所记录的 JavaScript 渲染内容检查。",
+      "The recorded content, record and field requirements pass.": "满足所记录的正文、条目与字段要求。",
+      "The returned target content passes the recorded checks.": "返回的目标内容通过所记录的检查。",
+      "The required article content passes its recorded checks.": "要求的文章正文通过所记录的检查。",
+      "The required readable document text is returned.": "返回要求的可读文档正文。",
+      "The required media resources embedded in the page are returned.": "返回网页内嵌的指定媒体资源。",
+      "The required media file bytes pass validation.": "要求的媒体文件字节通过校验。",
+      "Web Fetch APIs: task success and latency across 530 cases": "Web Fetch API：530 个案例的任务通过率与耗时",
+      "Thirteen retrieval methods across eight task categories, with per-task checks and final-call timing.": "比较 13 种方法在 8 类任务中的表现，附逐题检查和最终调用耗时。"
     },
     "en": {
       "全程关闭": "Layout off throughout",
@@ -2298,7 +2954,6 @@
       "本地 · 原生 Markdown": "Local · native Markdown",
       "远程": "Remote",
       "远程 · 官方 Markdown API": "Remote · official Markdown API",
-      "Compare live-site retrieval on real websites, from URL to usable content.": "Fetch usable content from live websites.",
       "Compare Markdown main-content extraction using the same frozen HTML pages.": "Extract Markdown from the same set of saved HTML pages.",
       "Compare the relevance and ordering of search results on fixed scenario queries.": "Measure relevance and ranking on a fixed set of scenario queries.",
       "Find annotated reference pages and answer text in factual search results.": "Check whether factual search results contain the reference page and answer.",
@@ -2459,6 +3114,52 @@
     "kitesurf": [
       "https://kitesurf.dev/"
     ]
+  },
+  "productNames": {
+    "moli": "Moli",
+    "chromium": "Chromium",
+    "lightpanda": "Lightpanda",
+    "obscura": "Obscura",
+    "kitesurf": "Kitesurf",
+    "brightdata": "Bright Data",
+    "browserbase": "Browserbase",
+    "cloudflare": "Cloudflare",
+    "crawl4ai": "Crawl4AI",
+    "diffbot": "Diffbot",
+    "firecrawl": "Firecrawl",
+    "lexmount": "Lexmount Search",
+    "oxylabs": "Oxylabs",
+    "scrapegraph": "ScrapeGraphAI",
+    "scrapfly": "Scrapfly",
+    "serper": "Serper",
+    "stagehand": "Stagehand",
+    "zyte": "Zyte",
+    "yuanbao-search": "Yuanbao Search",
+    "deepseek-content": "DeepSeek Search",
+    "bocha": "Bocha",
+    "lexmount-browser-agent": "Lexmount Browser Agent",
+    "cook-browser-desktop": "Cook Browser Desktop",
+    "aside": "Aside",
+    "browsercode": "BrowserCode",
+    "browser-use": "Browser Use",
+    "dassi": "Dassi",
+    "microsoft-cuawright": "Microsoft CUAWright",
+    "browser-control": "browser-control",
+    "alumnium": "Alumnium",
+    "h-company-surfer": "H Company Surfer",
+    "google-computer-use": "Google Computer Use",
+    "ouroboros": "Ouroboros",
+    "intelligence-indeed-agent": "Intelligence-Indeed Agent",
+    "claude-computer-use": "Claude Computer Use",
+    "skyvern": "Skyvern",
+    "lexmount-light": "Lexmount Light",
+    "lexmount-normal": "Lexmount Normal",
+    "tavily": "Tavily",
+    "claude-web-fetch": "Claude Web Fetch",
+    "zai": "Z.AI",
+    "deepseek": "DeepSeek",
+    "exa": "Exa",
+    "kimi": "Kimi"
   },
   "methods": [
     {
@@ -2898,6 +3599,230 @@
       "name": "Claude Computer Use + Claude Fable 5",
       "providerIds": [
         "claude-computer-use-fable-5"
+      ]
+    },
+    {
+      "id": "browsercode-gpt-6-1-sol-high",
+      "productId": "browsercode",
+      "name": "BrowserCode + GPT-6.1 Sol (high)",
+      "providerIds": [
+        "browsercode-gpt-6-1-sol-high"
+      ]
+    },
+    {
+      "id": "browsercode-claude-opus-5-5-high",
+      "productId": "browsercode",
+      "name": "BrowserCode + Claude Opus 5.5 (high)",
+      "providerIds": [
+        "browsercode-claude-opus-5-5-high"
+      ]
+    },
+    {
+      "id": "browser-use-cloud-native",
+      "productId": "browser-use",
+      "name": "Browser Use Cloud Native Agent",
+      "providerIds": [
+        "browser-use-cloud-native"
+      ]
+    },
+    {
+      "id": "browsercode-claude-sonnet-5-5-high",
+      "productId": "browsercode",
+      "name": "BrowserCode + Claude Sonnet 5.5 (high)",
+      "providerIds": [
+        "browsercode-claude-sonnet-5-5-high"
+      ]
+    },
+    {
+      "id": "browsercode-gpt-5-6-luna-xhigh",
+      "productId": "browsercode",
+      "name": "BrowserCode + GPT-5.6 Luna (xhigh)",
+      "providerIds": [
+        "browsercode-gpt-5-6-luna-xhigh"
+      ]
+    },
+    {
+      "id": "browsercode-claude-opus-5",
+      "productId": "browsercode",
+      "name": "BrowserCode + Claude Opus 5",
+      "providerIds": [
+        "browsercode-claude-opus-5"
+      ]
+    },
+    {
+      "id": "skyvern-claude-opus-5-hybrid",
+      "productId": "skyvern",
+      "name": "Skyvern + Claude Opus 5 (Hybrid)",
+      "providerIds": [
+        "skyvern-claude-opus-5-hybrid"
+      ]
+    },
+    {
+      "id": "browsercode-gpt-5-6-luna",
+      "productId": "browsercode",
+      "name": "BrowserCode + GPT-5.6 Luna",
+      "providerIds": [
+        "browsercode-gpt-5-6-luna"
+      ]
+    },
+    {
+      "id": "browsercode-claude-opus-4-7",
+      "productId": "browsercode",
+      "name": "BrowserCode + Claude Opus 4.7",
+      "providerIds": [
+        "browsercode-claude-opus-4-7"
+      ]
+    },
+    {
+      "id": "claude-opus-4-6-computer-use",
+      "productId": "claude-computer-use",
+      "name": "Claude Opus 4.6 (Computer-Use)",
+      "providerIds": [
+        "claude-opus-4-6-computer-use"
+      ]
+    },
+    {
+      "id": "gemini-3-5-flash-computer-use",
+      "productId": "google-computer-use",
+      "name": "Gemini 3.5 Flash (Computer-Use)",
+      "providerIds": [
+        "gemini-3-5-flash-computer-use"
+      ]
+    },
+    {
+      "id": "lexmount-light",
+      "productId": "lexmount-light",
+      "name": "Lexmount Light",
+      "providerIds": [
+        "lexmount-light"
+      ]
+    },
+    {
+      "id": "lexmount-normal",
+      "productId": "lexmount-normal",
+      "name": "Lexmount Normal",
+      "providerIds": [
+        "lexmount-normal"
+      ]
+    },
+    {
+      "id": "browser-use-native-solver",
+      "productId": "browser-use",
+      "name": "Browser Use / Native CAPTCHA solver",
+      "providerIds": [
+        "browser-use"
+      ]
+    },
+    {
+      "id": "browserbase-no-proxy",
+      "productId": "browserbase",
+      "name": "Browserbase Free / No solver or proxy",
+      "providerIds": [
+        "browserbase-no-proxy"
+      ]
+    },
+    {
+      "id": "firecrawl-fetch",
+      "productId": "firecrawl",
+      "name": "Firecrawl",
+      "providerIds": [
+        "firecrawl-fetch"
+      ]
+    },
+    {
+      "id": "cloudflare-markdown",
+      "productId": "cloudflare",
+      "name": "Cloudflare",
+      "providerIds": [
+        "cloudflare-markdown"
+      ]
+    },
+    {
+      "id": "firecrawl-local",
+      "productId": "firecrawl",
+      "name": "Firecrawl Local 0.1.1",
+      "providerIds": [
+        "firecrawl-local"
+      ]
+    },
+    {
+      "id": "tavily-fetch",
+      "productId": "tavily",
+      "name": "Tavily",
+      "providerIds": [
+        "tavily-fetch"
+      ]
+    },
+    {
+      "id": "brightdata-unlocker",
+      "productId": "brightdata",
+      "name": "Bright Data",
+      "providerIds": [
+        "brightdata-unlocker"
+      ]
+    },
+    {
+      "id": "browser-use-fetch",
+      "productId": "browser-use",
+      "name": "Browser Use Fetch",
+      "providerIds": [
+        "browser-use-fetch"
+      ]
+    },
+    {
+      "id": "browserbase-fetch",
+      "productId": "browserbase",
+      "name": "Browserbase",
+      "providerIds": [
+        "browserbase-fetch"
+      ]
+    },
+    {
+      "id": "claude-web-fetch",
+      "productId": "claude-web-fetch",
+      "name": "Claude Web Fetch · Haiku 5.5",
+      "providerIds": [
+        "claude-web-fetch"
+      ]
+    },
+    {
+      "id": "zai-reader",
+      "productId": "zai",
+      "name": "Z.AI Web Reader",
+      "providerIds": [
+        "zai-reader"
+      ]
+    },
+    {
+      "id": "crawl4ai-cloud",
+      "productId": "crawl4ai",
+      "name": "Crawl4AI Cloud",
+      "providerIds": [
+        "crawl4ai-cloud"
+      ]
+    },
+    {
+      "id": "deepseek-fetch-api",
+      "productId": "deepseek",
+      "name": "DeepSeek Fetch API",
+      "providerIds": [
+        "deepseek-fetch-api"
+      ]
+    },
+    {
+      "id": "exa-contents",
+      "productId": "exa",
+      "name": "Exa",
+      "providerIds": [
+        "exa-contents"
+      ]
+    },
+    {
+      "id": "kimi-fetch",
+      "productId": "kimi",
+      "name": "Kimi Fetch API",
+      "providerIds": [
+        "kimi-fetch"
       ]
     }
   ]

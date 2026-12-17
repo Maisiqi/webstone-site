@@ -1,11 +1,14 @@
 import {test,expect} from '@playwright/test';
-import {readFileSync} from 'node:fs';
+import {readFileSync,readdirSync} from 'node:fs';
 test.setTimeout(30_000);
 
 const config=JSON.parse(readFileSync('web/lib/analytics-config.json','utf8'));
 const origin=`https://${config.hostname}`;
 const policy=readFileSync('web/out/_headers','utf8').match(/^\s*Content-Security-Policy:\s*(.+)$/m)[1];
 const publications=JSON.parse(readFileSync('reports/metadata.json','utf8')).reports;
+const publishedResultIds=new Set(readdirSync('results',{recursive:true})
+  .filter(file=>file.endsWith('-report.json'))
+  .map(file=>JSON.parse(readFileSync(`results/${file}`,'utf8')).id));
 
 async function expectStable(read,expected) {
   const deadline=Date.now()+1000;
@@ -94,8 +97,8 @@ test('visits and report clicks survive page navigation without counting table co
 
   const controlsCount=events.length;
   const previous=await page.locator('#result-version option').last().getAttribute('value');
-  await page.getByLabel('Version',{exact:true}).selectOption(previous);
-  await expect(page.getByLabel('Version',{exact:true})).toHaveValue(previous);
+  await page.getByLabel('Result version',{exact:true}).selectOption(previous);
+  await expect(page.getByLabel('Result version',{exact:true})).toHaveValue(previous);
   if(await nav.isVisible())await nav.click();
   await page.getByRole('button',{name:'中文',exact:true}).click();
   await expect(page.locator('html')).toHaveAttribute('lang','zh');
@@ -176,7 +179,7 @@ test('every published report is counted once by publication ID across archive pa
     if(!await next.count()||!await next.isEnabled())break;
     await next.click();
   }
-  expect(seen.sort()).toEqual(Object.keys(publications).sort());
+  expect(seen.sort()).toEqual(Object.keys(publications).filter(id=>publishedResultIds.has(id)).sort());
   await expectStable(()=>events.filter(event=>event.name==='report_click').length,seen.length);
   await expectStable(()=>events.filter(event=>!event.name).length,1);
 });

@@ -84,6 +84,23 @@
         "en": "https://yours.lexmount.cn/artifact-site/s/vtS392pPgYkh"
       }
     },
+    "bu-bench-v1-v2.0.0": {
+      "publishedAt": "2026-12-04T06:13:00.000Z",
+      "title": "Lexmount Browser Agent v1.5: six-benchmark evaluation report",
+      "summary": "Six benchmark comparisons, efficiency changes and per-task failure records for Lexmount Browser Agent v1.5.",
+      "benchmarkIds": [
+        "bu-bench-v1",
+        "online-mind2web",
+        "webvoyager",
+        "osworld",
+        "bu-bench-v2-1",
+        "odysseys-v1"
+      ],
+      "originalLanguage": "zh",
+      "urls": {
+        "zh": "https://yours.lexmount.cn/artifact-site/s/RjvFUf45sHUd"
+      }
+    },
     "bu-bench-v1-v1.0.0": {
       "publishedAt": "2026-11-24T07:48:00.000Z",
       "title": "Lexmount Browser Agent: capability benchmarks and real-world examples",
@@ -97,6 +114,34 @@
       "originalLanguage": "zh",
       "urls": {
         "zh": "https://yours.lexmount.cn/artifact-site/s/m7XSPPvew0gv"
+      },
+      "versionReport": true
+    },
+    "lexbench-captcha-services-v1.0.0": {
+      "publishedAt": "2026-12-09T23:37:33Z",
+      "title": "CAPTCHA benchmarks: coverage and four-browser results",
+      "summary": "Eight statistical charts and 120 calls across four configurations, with benchmark selection decisions and separate acceptance, risk, access and text results.",
+      "benchmarkIds": [
+        "lexbench-captcha-services",
+        "lexbench-captcha-risk",
+        "lexbench-captcha-access",
+        "lexbench-captcha-text"
+      ],
+      "originalLanguage": "en",
+      "urls": {
+        "en": "https://yours.lexmount.cn/artifact-site/s/DGZ80Qaxb-1Z"
+      }
+    },
+    "lexbench-webfetch-api-v1.0.0": {
+      "publishedAt": "2026-12-15T16:38:43.168Z",
+      "title": "Web Fetch APIs: task success and latency across 530 cases",
+      "summary": "Thirteen retrieval methods across eight task categories, with per-task checks and final-call timing.",
+      "benchmarkIds": [
+        "lexbench-webfetch-api"
+      ],
+      "originalLanguage": "zh",
+      "urls": {
+        "zh": "https://yours.lexmount.cn/artifact-site/s/nVEOrN2XAk30"
       }
     }
   },

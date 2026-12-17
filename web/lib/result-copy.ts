@@ -1,4 +1,15 @@
 import type { Language } from "./i18n.ts";
+import { canonicalVersion } from "./result-version.mjs";
+
+// Task populations from LexBench-Web-Fetch/VERSIONING.md. A result release
+// can change methods or scoring while retaining the same set of URLs.
+export const taskSetVersions: Readonly<Partial<Record<string, string>>> = {
+  "lexbench-webfetch-v1": "v1.0.0",
+  "lexbench-webfetch-v1.1.0": "v1.0.0",
+  "lexbench-webfetch-v2.0.0": "v1.0.0",
+  "lexbench-webfetch-v2.1.0": "v1.0.0",
+  "lexbench-webfetch-api-v1.0.0": "v3.0.0",
+};
 
 type Copy = [english: string, chinese: string];
 
@@ -15,6 +26,7 @@ const swde: Copy = ["800 archived pages. Full-page exact match uses 740 pages; n
 const zyte: Copy = ["140 product pages, with six empty reference fields across six pages for null handling.", "140 个商品页，空值处理使用 6 页中的 6 个空参考字段。"];
 
 const scopes: Record<string, Copy> = {
+  "lexbench-webfetch-api-v1.0.0": ["530 tasks across eight categories. Recorded scoring revisions differ by method; latency uses the final call and excludes earlier retries.", "8 类任务共 530 题，各方法保留原评分版本；耗时取最终一次调用，不含此前重试。"],
   "lexbench-webfetch-v1": webFetch,
   "lexbench-webfetch-v1.1.0": webFetch,
   "lexbench-webfetch-v2.0.0": webFetch,
@@ -48,7 +60,85 @@ const scopes: Record<string, Copy> = {
   "osworld-v1.0.0": ["75 OSWorld browser and web-to-document tasks.", "75 道 OSWorld 浏览器及网页与文档联动任务。"],
 };
 
-export function evaluationScopeCopy(id: string, language: Language) {
-  const copy = scopes[id];
-  return copy?.[language === "zh" ? 1 : 0] ?? null;
+export type ScopeSnapshot = {
+  id: string;
+  version?: string;
+  datasetDifference?: string;
+  translations?: Partial<Record<Language, Record<string, string>>>;
+  benchmarks?: Array<{ id: string }>;
+  release?: { kind?: string; previous?: string | null };
+};
+
+const versionSuffix = /^([a-z0-9-]+)-(v[1-9]\d*(?:\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))?)$/;
+
+function canonicalScopeKey(id: string): string | null {
+  const match = versionSuffix.exec(id);
+  if (!match) return null;
+  try {
+    return `${match[1]}-${canonicalVersion(match[2])}`;
+  } catch {
+    return null;
+  }
+}
+
+const canonicalScopes = new Map<string, Copy>();
+for (const [id, copy] of Object.entries(scopes)) {
+  const key = canonicalScopeKey(id);
+  if (key && !canonicalScopes.has(key)) canonicalScopes.set(key, copy);
+}
+
+export function evaluationScopeCopy(
+  target: string | ScopeSnapshot,
+  language: Language,
+  snapshots?: readonly ScopeSnapshot[],
+) {
+  const index = language === "zh" ? 1 : 0;
+  const id = typeof target === "string" ? target : target.id;
+  const direct = scopes[id] ?? (canonicalScopeKey(id) ? canonicalScopes.get(canonicalScopeKey(id)!) : undefined);
+  if (direct) return direct[index];
+  if (typeof target === "string") return null;
+
+  const byId = snapshots ? new Map(snapshots.map(item => [item.id, item])) : null;
+  const byCanonical = new Map<string, ScopeSnapshot>();
+  for (const item of snapshots ?? []) {
+    const benchmarkId = item.benchmarks?.[0]?.id;
+    let key: string | null = null;
+    if (benchmarkId && item.version) {
+      try { key = `${benchmarkId}-${canonicalVersion(item.version)}`; } catch { key = null; }
+    }
+    key ??= canonicalScopeKey(item.id);
+    if (key && !byCanonical.has(key)) byCanonical.set(key, item);
+  }
+
+  const visited = new Set<string>([target.id]);
+  const startCanonical = canonicalScopeKey(target.id);
+  if (startCanonical) visited.add(startCanonical);
+  let current: ScopeSnapshot | undefined = target;
+  while (current?.release?.kind !== "protocol" && current?.release?.previous) {
+    const benchmarkId: string | undefined = current.benchmarks?.[0]?.id;
+    if (!benchmarkId) break;
+    const rawPreviousId: string = `${benchmarkId}-${current.release.previous}`;
+    let canonicalPreviousId: string | null = null;
+    try {
+      canonicalPreviousId = `${benchmarkId}-${canonicalVersion(current.release.previous)}`;
+    } catch {
+      canonicalPreviousId = null;
+    }
+    const visitKey = canonicalPreviousId ?? rawPreviousId;
+    if (visited.has(visitKey)) break;
+    visited.add(visitKey);
+    const inherited = scopes[rawPreviousId] ?? (canonicalPreviousId ? canonicalScopes.get(canonicalPreviousId) : undefined);
+    if (inherited) return inherited[index];
+    current = byId?.get(rawPreviousId) ?? (canonicalPreviousId ? byCanonical.get(canonicalPreviousId) : undefined);
+  }
+
+  const rawFallback = target.datasetDifference;
+  const fallback = rawFallback?.trim();
+  if (!rawFallback || !fallback) return null;
+  if (language === "zh") {
+    return target.translations?.zh?.[rawFallback]?.trim()
+      || target.translations?.zh?.[fallback]?.trim()
+      || null;
+  }
+  return fallback;
 }

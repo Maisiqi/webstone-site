@@ -7,6 +7,9 @@ import { providerColors } from "../lib/presentation";
 import ExampleDialog from "./example-dialog";
 import InfoTooltip from "./info-tooltip";
 import Insights from "./insights";
+import LayerControl from "./layer-control";
+import {radarAxes} from "../lib/radar";
+import {chartable, comparisonColumns} from "../lib/track-comparison";
 import TrackResults from "./track-results";
 import MethodDetails from "./method-details";
 import MethodLabel from "./method-label";
@@ -17,11 +20,11 @@ import Analytics from "./analytics";
 import { RELEASE, BUILT_AT } from "../lib/release.generated";
 import { translator } from "../lib/i18n";
 import { useLanguage } from "../lib/use-language";
-import { evaluationScopeCopy } from "../lib/result-copy";
+import { evaluationScopeCopy, taskSetVersions } from "../lib/result-copy";
 import { decisionMetrics, hasPricingInformation } from "../lib/comparisons";
 
 import Home, { EvaluationReports, TRACK_ICONS } from "./home";
-import { benchmarkHref, DATASETS_URL, EVALUATION_URL, SUBMISSION_URL, FEEDBACK_URL, navigationGroups } from "../lib/overview";
+import { benchmarkTabs, outputLayers, evaluationReports, benchmarkHref, DATASETS_URL, EVALUATION_URL, SUBMISSION_URL, FEEDBACK_URL, navigationGroups } from "../lib/overview";
 type Selection = { benchmark: string; version: string; metric: string };
 
 export default function Dashboard() {
@@ -34,6 +37,23 @@ export default function Dashboard() {
   const [direction, setDirection] = useState<"asc" | "desc">("desc");
   const [error, setError] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const trigger = document.querySelector<HTMLButtonElement>(".mobile-menu");
+    const desktop = window.matchMedia("(min-width: 761px)");
+    const close = () => setMenuOpen(false);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close();
+    };
+    document.querySelector<HTMLElement>(".sidebar .brand")?.focus();
+    desktop.addEventListener("change", close);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      desktop.removeEventListener("change", close);
+      window.removeEventListener("keydown", onKey);
+      trigger?.focus({ preventScroll: true });
+    };
+  }, [menuOpen]);
   const [language, chooseLanguage] = useLanguage();
   const [selectedProvider, setSelectedProvider] = useState<Provider | null>(null);
   const [showCategories, setShowCategories] = useState(true);
@@ -56,7 +76,12 @@ export default function Dashboard() {
         setSnapshots(records);
         const params = new URLSearchParams(window.location.search);
         const requestedTrack = benchmarkCatalog.tracks.find(track=>track.id===params.get('track')&&track.overview);
-        if(requestedTrack) {setOverviewTrack(requestedTrack.id);setOverviewLayer(['L1','L2','L3'].includes(params.get('layer')??'')?params.get('layer')!:'L1');return;}
+        if(requestedTrack) {
+          const layers=outputLayers(benchmarkCatalog.benchmarks.filter(item=>item.trackId===requestedTrack.id));
+          setOverviewTrack(requestedTrack.id);
+          setOverviewLayer(layers.find(layer=>layer===params.get('layer')) ?? layers[0] ?? 'L1');
+          return;
+        }
         const candidate = params.get("benchmark");
         const benchmark = benchmarkCatalog.benchmarks.find(item => item.id === candidate)?.id ?? "";
         if (!benchmark) return;
@@ -87,7 +112,7 @@ export default function Dashboard() {
     if (!entries) return;
     if (overviewTrack) {
       const params = new URLSearchParams({track:overviewTrack});
-      if(overviewTrack==='websearch'&&overviewLayer!=='L1')params.set('layer',overviewLayer);
+      if(overviewLayer!=='L1')params.set('layer',overviewLayer);
       window.history.replaceState(null,'',`${window.location.pathname}?${params}`);
       return;
     }
@@ -103,11 +128,17 @@ export default function Dashboard() {
   const t = translator(language, catalog, snapshot);
   const result = snapshot?.benchmarks.find(item => item.id === selection.benchmark);
   const benchmark = catalog && result ? resolveBenchmark(catalog, result) : null;
-  const evaluationScope = snapshot ? evaluationScopeCopy(snapshot.id, language) : null;
+  const evaluationScope = snapshot ? evaluationScopeCopy(snapshot, language, snapshots) : null;
+  const taskSet = snapshot && taskSetVersions[snapshot.id];
   const details = catalog?.benchmarks.find(item => item.id === selection.benchmark);
   const groups = catalog ? navigationGroups(catalog) : [];
   const tracks = groups.flatMap(group => group.tracks);
   const track = tracks.find(item => item.id === (overviewTrack || details?.trackId));
+  const siblings=track?.benchmarks.filter(item=>item.searchGroup===details?.searchGroup)??[];
+  const articles=catalog && track ? evaluationReports(catalog,snapshots,details,language).filter(article=>article.track.id===track.id) : [];
+  const hasChart=overviewTrack && catalog
+    ? comparisonColumns(catalog,snapshots,overviewTrack,overviewLayer).some(chartable)
+    : benchmark && benchmark.providers.length>0 && radarAxes(benchmark).length>0;
   const metric = benchmark?.metrics.find(item => item.id === selection.metric) ?? benchmark?.metrics.find(item => item.id === benchmark.primaryMetric) ?? benchmark?.metrics[0];
   const versionEntries = entries ? benchmarkEntries(entries, selection.benchmark) : [];
   const versions = versionEntries.map(item => canonicalVersion(item.version));
@@ -128,7 +159,7 @@ export default function Dashboard() {
 
   function chooseTrack(id: string) {
     window.scrollTo({top:0,left:0,behavior:'instant'});
-    const layer = id === 'websearch' && track?.id === id ? details?.outputLayer ?? overviewLayer : 'L1';
+    const layer = track?.id === id ? details?.outputLayer ?? overviewLayer : outputLayers(tracks.find(item=>item.id===id)?.benchmarks??[])[0] ?? 'L1';
     setOverviewTrack(id);setSelection({benchmark:'',version:'',metric:''});setOverviewLayer(layer);
     setMenuOpen(false);setSelectedProvider(null);setShowExample(false);
   }
@@ -215,26 +246,43 @@ export default function Dashboard() {
     ];
   }
 
+  useEffect(() => {
+    const active = document.querySelector<HTMLElement>('.benchmark-navigation [aria-current="page"]');
+    const tabs = active?.parentElement;
+    if (!active || !tabs) return;
+    const revealTab = () => {
+      if (tabs.scrollWidth <= tabs.clientWidth) return;
+      const tab = active.getBoundingClientRect();
+      const bar = tabs.getBoundingClientRect();
+      if (tab.left < bar.left) tabs.scrollLeft += tab.left - bar.left;
+      else if (tab.right > bar.right) tabs.scrollLeft += tab.right - bar.right;
+    };
+    revealTab();
+    window.addEventListener("resize", revealTab);
+    return () => window.removeEventListener("resize", revealTab);
+  }, [track?.id, selection.benchmark, overviewTrack, language]);
+
   function renderResults() {
     if (!entries || !catalog) return null;
-    if (overviewTrack) return <TrackResults key={overviewTrack} catalog={catalog} snapshots={snapshots} trackId={overviewTrack} layer={overviewLayer} onLayer={value=>{window.scrollTo({top:0,left:0,behavior:"instant"});setOverviewLayer(value);}} t={t} language={language}/>;
+    if (overviewTrack) return <TrackResults key={overviewTrack+overviewLayer} catalog={catalog} snapshots={snapshots} trackId={overviewTrack} layer={overviewLayer} onLayer={value=>{window.scrollTo({top:0,left:0,behavior:"instant"});setOverviewLayer(value);}} t={t}/>;
     if (!selection.benchmark) return <Home catalog={catalog} snapshots={snapshots} t={t} language={language}/>;
+    const hasExtraMetrics = benchmark && decisionMetrics(benchmark, true, benchmark.primaryMetric).length >
+      decisionMetrics(benchmark, false, benchmark.primaryMetric).length;
     return <>
           <div className="results-controls">
-            {details?.searchGroup ? <div className="search-selectors">
-              <div className="column-views layer-control" role="group" aria-label={t("Output layer")}>{(["L1", "L2", "L3"] as const).map((layer, index) => <button key={layer} aria-pressed={details.outputLayer === layer} onClick={() => {
-                const target = catalog?.benchmarks.find(item => item.searchGroup === details.searchGroup && item.outputLayer === layer);
-                if (target) chooseBenchmark(target.id);
-              }}>{t(["L1 · Search results", "L2 · Supplemental text", "L3 · Generated answers"][index])}</button>)}</div>
-            </div> : null}
+            {details?.outputLayer && <LayerControl benchmarks={siblings} layer={details.outputLayer} t={t}
+              onLayer={layer=>{
+                const target=siblings.find(item=>item.outputLayer===layer);
+                if(target) chooseBenchmark(target.id);
+              }}/>}
             {versions.length > 0 && <div className="version-control">
-              <label htmlFor="result-version">{t("Version")}</label>
+              <label htmlFor="result-version">{t("Result version")}</label>
               <select id="result-version" value={selection.version} onChange={event => chooseVersion(event.target.value)}>
                 {selection.version && !versions.includes(selection.version) && <option value={selection.version}>{selection.version} ({t("no results")})</option>}
                 {[...versionEntries].reverse().map(item => <option key={item.version} value={canonicalVersion(item.version)}>{canonicalVersion(item.version)}</option>)}
               </select>
             </div>}
-            {snapshot?.release && <span className="result-published">{t("Version released")} <time dateTime={snapshot.release.date}>{snapshot.release.date}</time></span>}
+            {snapshot?.release && <span className="result-published">{t("Released")} <time dateTime={snapshot.release.date}>{snapshot.release.date}</time></span>}
           </div>
 
           {!benchmark || !metric ? <div className="empty-state">
@@ -247,19 +295,18 @@ export default function Dashboard() {
                 {evaluationScope && <InfoTooltip label={t("Evaluation scope")} description={evaluationScope} detailsLabel={t("details")} />}
               </span><div className="column-views table-controls" role="group" aria-label={t("Table columns")}>
                 {benchmark.categories.length > 0 && <button aria-pressed={showCategories} onClick={() => setShowCategories(current => !current)}>{t("Category breakdown")}</button>}
-                <button aria-pressed={!moreMetrics} onClick={() => {
+                {hasExtraMetrics && <><button aria-pressed={!moreMetrics} onClick={() => {
                   if (!decisionMetrics(benchmark, false, benchmark.primaryMetric).some(item => item.id === selection.metric)) {
                     setSelection(current => ({ ...current, metric: benchmark.primaryMetric }));
                     setDirection(primaryMetric?.direction ?? "desc");
                   }
                   setMoreMetrics(false);
                 }}>{t("Key metrics")}</button>
-                {decisionMetrics(benchmark, true, benchmark.primaryMetric).some(item => !decisionMetrics(benchmark, false, benchmark.primaryMetric).includes(item)) && <button aria-pressed={moreMetrics} onClick={() => setMoreMetrics(true)}>{t("More metrics")}</button>}
+                <button aria-pressed={moreMetrics} onClick={() => setMoreMetrics(true)}>{t("More metrics")}</button></>}
               </div></>}
               method={provider=><div className="provider-cell"><a className="provider-name provider-link" href={catalog.providerUrls[provider.id]} target="_blank" rel="noopener noreferrer" aria-label={`${provider.name} ${t("project")} (${t("opens in a new tab")})`}><span className={`provider-mark ${provider.id}`} style={{ "--provider-color": providerColors[provider.id] ?? "#64748b" } as React.CSSProperties} aria-hidden="true">{provider.name[0]}</span><MethodLabel name={provider.name} t={t}><EvaluationOrigin resultId={snapshot?.id} providerId={provider.id} t={t}/></MethodLabel><ArrowUpRight className="provider-external" size={12} aria-hidden="true" /></a><button className="method-open" aria-label={`${provider.name} · ${t("Method details")}`} aria-haspopup="dialog" onClick={()=>setSelectedProvider(provider)}>···</button></div>}
             />
             <Insights key={`${benchmark.id}-${selection.version}`} benchmark={benchmark} t={t} />
-            {details && <EvaluationReports key={selection.benchmark} catalog={catalog} snapshots={snapshots} current={details} t={t} language={language} />}
             <MethodDetails resultId={snapshot?.id} provider={selectedProvider} benchmark={benchmark} catalog={catalog} snapshots={snapshots} t={t} onClose={() => setSelectedProvider(null)} />
           </>}
         </>;
@@ -277,7 +324,7 @@ export default function Dashboard() {
     let title = "Webstone";
     if (overviewTrack) {
       params.set('track',overviewTrack);
-      if (overviewTrack==='websearch' && overviewLayer!=='L1') params.set('layer',overviewLayer);
+      if (overviewLayer!=='L1') params.set('layer',overviewLayer);
       title = `${track?.name} · Overview`;
     } else if (selection.benchmark) {
       params.set('benchmark',selection.benchmark);
@@ -289,7 +336,7 @@ export default function Dashboard() {
   return <div className="app-shell">
     <ReleaseCheck />
     <Analytics catalog={catalog} snapshots={snapshots} page={analyticsPage} />
-    <a className="skip-link" href="#main">{t("Skip to results")}</a>
+    <a inert={menuOpen} className="skip-link" href="#main">{t("Skip to results")}</a>
     {menuOpen && <button className="sidebar-scrim" aria-label={t("Close navigation")} onClick={() => setMenuOpen(false)} />}
     <aside className={`sidebar ${menuOpen ? "is-open" : ""}`}>
       <a href="/" className="brand" aria-label={t("Webstone home")}><span className="brand-heading"><span className="brand-mark" aria-hidden="true"><img src="/brand/webstone.png" alt="" width={1536} height={820} /></span><span>Webstone</span></span></a>
@@ -323,17 +370,18 @@ export default function Dashboard() {
         <a href={DATASETS_URL} target="_blank" rel="noreferrer" aria-label={t("Datasets")}>
           <img src="/huggingface.svg" width="16" height="16" alt="" aria-hidden="true" /><span>{t("Datasets")}<small>Hugging Face</small></span><ArrowUpRight size={13} aria-hidden="true" />
         </a>
+        <span className="site-updated">{t("Website updated")} <time dateTime={BUILT_AT}>{BUILT_AT.slice(0, 16).replace("T", " ")} UTC</time></span>
       </div></details>
       </div>
     </aside>
 
-    <div className="main-shell">
-      <div className="benchmark-tabs-bar"><button className="mobile-menu icon-button" aria-label={t("Open navigation")} onClick={() => setMenuOpen(true)}><Menu size={20} /></button>          {track && <div className="benchmark-navigation" role="group" aria-label={t("Benchmarks")}>
+    <div className="main-shell" inert={menuOpen}>
+      <div className="benchmark-tabs-bar"><button className="mobile-menu icon-button" aria-expanded={menuOpen} aria-label={t("Open navigation")} onClick={() => setMenuOpen(true)}><Menu size={20} /></button>          {track && <div className="benchmark-navigation" role="group" aria-label={t("Benchmarks")}>
             {track.overview && <button aria-current={overviewTrack ? 'page' : undefined} onClick={()=>chooseTrack(track.id)}>{t('Overview')}</button>}
-            {track.benchmarks.filter(bench => !bench.outputLayer || bench.outputLayer === "L1").map(bench => {
+            {benchmarkTabs(track.benchmarks).map(bench => {
               const active = bench.searchGroup ? details?.searchGroup === bench.searchGroup : selection.benchmark === bench.id;
               return <button key={bench.id} aria-current={active ? "page" : undefined} onClick={() => {
-                const target = bench.searchGroup ? catalog?.benchmarks.find(candidate => candidate.searchGroup === bench.searchGroup && candidate.outputLayer === (details?.outputLayer ?? overviewLayer)) : bench;
+                const target = bench.searchGroup ? track.benchmarks.find(candidate => candidate.searchGroup === bench.searchGroup && candidate.outputLayer === (details?.outputLayer ?? overviewLayer)) : bench;
                 chooseBenchmark(target?.id ?? bench.id);
               }}>{bench.name}</button>;
             })}
@@ -343,10 +391,13 @@ export default function Dashboard() {
           <div className="benchmark-heading"><h1>{pageTitle()}</h1>
 
             {details && <p className="benchmark-description">{t(details.description)}</p>}
-            {details && <div className="benchmark-links">
-              <a href={details.datasetUrl} target="_blank" rel="noreferrer" aria-label={`${t("Dataset")}: ${details.datasetName}`}>{new URL(details.datasetUrl).hostname === "github.com" ? <Github /> : <img src="/huggingface.svg" width={16} height={16} alt="" aria-hidden="true" />}{t("Dataset")}<ArrowUpRight size={13} aria-hidden="true" /></a>
+            {(details || hasChart || articles.length>0) && <div className="benchmark-links">
+              {details && <>
+              <a href={taskSet ? `${details.datasetUrl}/tree/${taskSet}` : details.datasetUrl} target="_blank" rel="noreferrer" aria-label={taskSet ? `${t("Task set")} ${taskSet} · ${details.datasetName}` : `${t("Dataset")}: ${details.datasetName}`}>{new URL(details.datasetUrl).hostname === "github.com" ? <Github /> : <img src="/huggingface.svg" width={16} height={16} alt="" aria-hidden="true" />}{taskSet ? `${t("Task set")} ${taskSet}` : t("Dataset")}<ArrowUpRight size={13} aria-hidden="true" /></a>
               {details.example && <button type="button" className="example-open" aria-haspopup="dialog" onClick={() => setShowExample(true)}>{t("See an example")}</button>}
-              <a href="#reports">{t("Reports")}<ArrowDown size={13} aria-hidden="true" /></a>
+              </>}
+              {hasChart && <a href="#charts">{t("Charts")}<ArrowDown size={13} aria-hidden="true" /></a>}
+              {articles.length>0 && (benchmark || overviewTrack) && <a href="#reports">{t("Reports")}<ArrowDown size={13} aria-hidden="true" /></a>}
             </div>}
 
           </div>
@@ -354,7 +405,6 @@ export default function Dashboard() {
         <div className="topbar-actions">
           {entry && <a className="download-link" href={`/results/${entry.file}`} download aria-label={t("Download Report")}><ArrowDownToLine size={17} aria-hidden="true" /><span>{t("Download Report")}</span></a>}
           <a className="submit-result-link" href={SUBMISSION_URL} target="_blank" rel="noreferrer">{t("Submit results")} <ArrowUpRight size={13} aria-hidden="true" /></a>
-          <span className="site-updated">{t("Website updated")} <time dateTime={BUILT_AT}>{BUILT_AT.slice(0, 16).replace("T", " ")} UTC</time></span>
         </div>
       </header>}
 
@@ -362,6 +412,7 @@ export default function Dashboard() {
         {!entries && !error && <div className="loading-panel" role="status">{t("Loading…")}</div>}
         {error && <div className="empty-state" role="alert"><p>{t(error)}</p><button className="text-button" onClick={() => window.location.reload()}>{t("Retry")}</button></div>}
         {renderResults()}
+        {catalog && articles.length>0 && <EvaluationReports key={overviewTrack || selection.benchmark} catalog={catalog} snapshots={snapshots} articles={articles} t={t} language={language} />}
         {showExample && details && <ExampleDialog key={details.id} title={details.name} description={details.description} benchmarks={[details]} onClose={() => setShowExample(false)} t={t} />}
       </main>
     </div>

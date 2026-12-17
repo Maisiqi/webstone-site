@@ -43,7 +43,7 @@ export default function ResultsTable<Row extends {id: string}>({caption, rows, c
       <table className={`wide-table${overview ? ' track-results' : ''}`}>
         <caption className="sr-only">{caption}</caption>
         <colgroup>{showRanks && <col className="rank-column"/>}<col className="provider-column"/>{columns.map(column => <col key={column.id}/>)}</colgroup>
-        <thead><tr>{showRanks && <th className="rank-cell" scope="col" aria-label={`${t('Rank by')} ${columns.find(column => column.id === state.selected.id)!.label}`}>#</th>}<th className="provider-heading method-cell" scope="col">{t('Method')}</th>
+        <thead><tr>{showRanks && <th className="rank-cell" scope="col" aria-label={`${t('Rank by')} ${columns.find(column => column.id === state.selected.id)!.label}`}>#</th>}<th className="provider-heading method-cell" scope="col">{t(overview ? 'Product' : 'Method')}</th>
           {columns.map(column => {
             const active = column.id === state.selected.id;
             let ariaSort: 'ascending' | 'descending' | 'none' | undefined;

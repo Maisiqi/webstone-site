@@ -422,7 +422,7 @@ test("navigation groups reject orphaned or duplicate placements and premature pu
   malformed.navigationGroups[0].upcoming = [null];
   assert.throws(() => validateCatalog(malformed), /upcoming track/);
   const premature = structuredClone(catalog);
-  premature.navigationGroups[0].upcoming[0].id = premature.tracks[0].id;
+  premature.navigationGroups[0].upcoming = [{ id: premature.tracks[0].id, name: "Published track", description: "Already available" }];
   assert.throws(() => validateCatalog(premature), /separate from published tracks/);
 });
 
@@ -607,5 +607,11 @@ test('evaluation source annotations bind to an exact published result and method
   for(const label of [123,{},null]) {
     provider.links=[{label,url:'https://example.org/report'}];
     assert.throws(()=>validateEvaluationSources(invalid,files),/Invalid evaluation source/);
+  }
+});
+
+test('catalog product labels refer to registered products and cannot be blank',()=>{
+  for(const change of [{moli:'  '},{'unknown-product':'Unknown'}]){
+    assert.throws(()=>validateCatalog({...catalog,productNames:{...catalog.productNames,...change}}),/product display name/);
   }
 });

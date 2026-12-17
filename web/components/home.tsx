@@ -10,8 +10,8 @@ import type { BenchmarkInfo, Catalog, Snapshot } from "../lib/results";
 type Props = { catalog: Catalog; snapshots: Snapshot[]; language?: Language; t: (value: string) => string };
 export const TRACK_ICONS: Record<string, typeof Globe2> = { webfetch: Globe2, websearch: Search, "trajectory-replay": Bot, webextract: FileJson2, "browser-use": MousePointerClick };
 
-export function EvaluationReports({ catalog, snapshots, t, current, language = "en" }: Props & { current?: BenchmarkInfo }) {
-  const reports = evaluationReports(catalog, snapshots, current, language);
+export function EvaluationReports({ catalog, snapshots, t, current, language = "en", articles }: Props & { current?: BenchmarkInfo; articles?: ReturnType<typeof evaluationReports> }) {
+  const reports = articles ?? evaluationReports(catalog, snapshots, current, language);
   const [page, setPage] = useState(0);
   const grid = useRef<HTMLDivElement>(null);
   const [pageSize, setPageSize] = useState(6);
@@ -59,7 +59,7 @@ export function EvaluationReports({ catalog, snapshots, t, current, language = "
 export default function Home({ catalog, snapshots, t, language = "en" }: Props) {
   const tracks = trackOverview(catalog);
   const [exampleTrack, setExampleTrack] = useState<(typeof tracks)[number] | null>(null);
-  const count = tracks.reduce((sum, track) => sum + track.benchmarks.length, 0);
+  const count = new Set(tracks.flatMap(track => track.benchmarks.map(benchmark => benchmark.name))).size;
   const maxBenchmarks = Math.max(1, ...tracks.map(track => track.benchmarks.length));
   const firstBenchmark = tracks.flatMap(track => track.benchmarks)[0];
   const evaluationPrompt = t("Install and use the Webstone evaluation skill at {skill} to evaluate [the tools or models I want to compare].").replace("{skill}", EVALUATION_SKILL);

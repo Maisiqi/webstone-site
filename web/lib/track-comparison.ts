@@ -1,8 +1,9 @@
 import { rankableMetric, compareValues, compareVersions, resolveBenchmark, type Benchmark, type BenchmarkInfo, type Catalog, type Metric, type Provider, type Snapshot } from './results.ts';
+import { radarAxes } from './radar.ts';
 import { methodIdentity } from './methods.ts';
 
 export type ComparisonColumn = { info: BenchmarkInfo; benchmark: Benchmark | null; metric: Metric; snapshot: Snapshot | null };
-export type ComparisonRow = { id: string; name: string; results: Record<string, { provider: Provider; column: ComparisonColumn }> };
+export type ComparisonRow = { id: string; name: string; results: Record<string, { provider: Provider; variants: Provider[]; column: ComparisonColumn }> };
 export function coverage(row: ComparisonRow, columns: ComparisonColumn[]) {
   return columns.filter(column => typeof row.results[column.info.id]?.provider.scores[column.metric.id] === 'number').length;
 }
@@ -12,9 +13,7 @@ export function orderComparison(rows: ComparisonRow[], column: ComparisonColumn,
     return compareValues(left,right,direction) || a.name.localeCompare(b.name);
   });
 }
-export function trackComparison(catalog: Catalog, snapshots: Snapshot[], trackId: string, layer = 'L1') {
-  const track = catalog.tracks.find(track => track.id === trackId && track.overview);
-  if (!track) return null;
+export function comparisonColumns(catalog: Catalog, snapshots: Snapshot[], trackId: string, layer: string) {
   const columns: ComparisonColumn[] = catalog.benchmarks.filter(bench => bench.trackId === trackId && (!bench.outputLayer || bench.outputLayer === layer)).map(info => {
     const snapshot = snapshots.filter(s => s.benchmarks.some(b => b.id === info.id)).sort((a,b) => compareVersions(a.version,b.version)).at(-1) ?? null;
     const result = snapshot?.benchmarks.find(b => b.id === info.id);
@@ -23,14 +22,38 @@ export function trackComparison(catalog: Catalog, snapshots: Snapshot[], trackId
     const metric = definition.metrics.find(m => m.id === definition.primaryMetric)!;
     return {info,benchmark,metric,snapshot};
   });
+  return columns;
+}
+
+export function chartable(column: ComparisonColumn) {
+  return column.benchmark && rankableMetric(column.benchmark) &&
+    column.benchmark.providers.some(provider=>typeof provider.scores[column.metric.id]==='number');
+}
+
+export type Choices = Record<string, Record<string,string>>;
+export function trackComparison(catalog: Catalog, snapshots: Snapshot[], trackId: string, layer = 'L1', choices: Choices = {}) {
+  const track = catalog.tracks.find(track => track.id === trackId && track.overview);
+  if (!track) return null;
+  const columns = comparisonColumns(catalog,snapshots,trackId,layer);
   if (!columns.length) return null;
   const grouped = new Map<string,ComparisonRow>();
-  for (const column of columns) for (const provider of column.benchmark?.providers ?? []) {
-    const method = methodIdentity(catalog,provider.id);
-    const row = grouped.get(method.id) ?? {id:method.id,name:method.name,results:{}};
-    if (row.results[column.info.id]) throw new Error(`Ambiguous overview method: ${trackId}/${method.id}/${column.info.id}`);
-    row.results[column.info.id] = {provider,column};
-    grouped.set(method.id,row);
+  for (const column of columns) {
+    const id = column.info.id;
+    const seen = new Set<string>();
+    const measurements = (column.benchmark?.providers ?? []).map(provider => ({provider, method:methodIdentity(catalog,provider.id)}));
+    // Catalog order is independent of the scores and the order in each result file.
+    measurements.sort((a,b) => catalog.methods.indexOf(a.method) - catalog.methods.indexOf(b.method));
+    for (const {provider,method} of measurements) {
+      if (seen.has(method.id)) throw new Error(`Ambiguous overview method: ${trackId}/${method.id}/${id}`);
+      seen.add(method.id);
+      const product = method.productId;
+      const row: ComparisonRow = grouped.get(product) ?? {id:product,name:Object.hasOwn(catalog.productNames,product) ? catalog.productNames[product] : product,results:{}};
+      const cell = row.results[id] ??= {provider,column,variants:[]};
+      cell.variants.push(provider);
+      if (typeof provider.scores[column.metric.id] === 'number' &&
+        (choices[id]?.[product] === provider.id || typeof cell.provider.scores[column.metric.id] !== 'number')) cell.provider = provider;
+      grouped.set(product,row);
+    }
   }
   const rows = orderComparison([...grouped.values()],columns[0],columns[0].metric.direction);
   const metrics = columns.filter(({benchmark}) => rankableMetric(benchmark??{})).map(({info,metric,benchmark}) => ({...metric,comparisonMode:benchmark?.comparisonMode ?? metric.comparisonMode,id:`${info.id}:${metric.id}`,label:info.name.replace(/^LexBench /,'')}));
@@ -46,4 +69,27 @@ export function trackComparison(catalog: Catalog, snapshots: Snapshot[], trackId
     metrics,keyMetricIds:metrics.map(metric=>metric.id),categories:[],providers,providerCount:providers.length,
   };
   return {track,columns,rows,profile};
+}
+
+function hasRadar(benchmark: Benchmark) {
+  return radarAxes(benchmark).filter(axis=>axis.defaultSelected).length>=3;
+}
+
+export function radarProfiles(profile: Benchmark, columns: ComparisonColumn[], rows: ComparisonRow[]) {
+  if (hasRadar(profile)) {
+    const byId = new Map(profile.providers.map(provider=>[provider.id,provider]));
+    const providers = rows.flatMap(row=>byId.get(row.id) ?? []);
+    return {crossBenchmark:true, profiles:[{...profile,providers,providerCount:providers.length}]};
+  }
+  // Keep each metric profile inside one benchmark and use the configurations selected in the table.
+  const profiles = columns.flatMap(({benchmark,info})=>{
+    if (!benchmark) return [];
+    const providers = rows.flatMap(row=>{
+      const measurement = row.results[info.id]?.provider;
+      return measurement ? [{...measurement,id:row.id,name:row.name}] : [];
+    });
+    const candidate = {...benchmark,providers,providerCount:providers.length};
+    return hasRadar(candidate) ? [candidate] : [];
+  });
+  return {crossBenchmark:false,profiles};
 }

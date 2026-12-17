@@ -1,17 +1,19 @@
 "use client";
 
 import { useId, useState } from "react";
+import ChartSwitch, {type ChartView} from "./chart-switch";
 import MethodSelector, { methodColor } from "./method-selector";
 import MetricSelector from "./metric-selector";
 import { qualityMetrics } from "../lib/comparisons";
 import { radarAxes } from "../lib/radar";
 import { sortProviders, type Benchmark, type Provider } from "../lib/results";
 
-type Props = { benchmark: Benchmark; t: (text: string) => string; caption?: string; heading?: string; preserveOrder?: boolean; hideLegend?: boolean; coverageTotal?: number; colors?: Record<string,string>; hiddenMethods?: string[]; onHiddenChange?: (ids:string[])=>void };
+type Props = { benchmark: Benchmark; t: (text: string) => string; caption?: string; heading?: string; preserveOrder?: boolean; hideLegend?: boolean; productRadar?: boolean; colors?: Record<string,string>; hiddenMethods?: string[]; onHiddenChange?: (ids:string[])=>void };
 const radius = 123;
 
 
-export default function Insights({ benchmark, t, caption, heading, preserveOrder, hideLegend, coverageTotal, colors, hiddenMethods, onHiddenChange }: Props) {
+export default function Insights({ benchmark, t, caption, heading, preserveOrder, hideLegend, productRadar, colors, hiddenMethods, onHiddenChange }: Props) {
+  const [preferred,setPreferred]=useState<ChartView>("radar");
   const [localHidden, setLocalHidden] = useState<string[]>([]);
   const hidden=hiddenMethods??localHidden;
   const setHidden=onHiddenChange??setLocalHidden;
@@ -23,13 +25,15 @@ export default function Insights({ benchmark, t, caption, heading, preserveOrder
   const qualityIds = new Set(qualityMetrics(benchmark).map(metric => metric.id));
   const availableAxes = allAxes.filter(axis => defaultAxisCount >= 3 || qualityIds.has(axis.id) || axis.id.startsWith("category:")).map(axis => ({...axis,label:axis.label.split(" · ").map(t).join(" · ")}));
   const defaultIds = availableAxes.filter(axis => axis.defaultSelected).map(axis => axis.id);
-  const selectedIds = selectedMetrics ?? defaultIds;
+  const selectedIds = selectedMetrics?.filter(id=>availableAxes.some(axis=>axis.id===id)) ?? defaultIds;
   const axes = availableAxes.filter(axis => selectedIds.includes(axis.id));
+  const radar=preferred==="radar" && axes.length>=3;
   const primary = benchmark.metrics.find(metric => metric.id === benchmark.primaryMetric);
   if (!primary || !benchmark.providers.length || availableAxes.length === 0) return null;
 
   const providers = (preserveOrder ? benchmark.providers : sortProviders(benchmark.providers, primary.id, primary.direction))
-    .map(provider => ({ provider, values: axes.map(axis => axis.value(provider)) }));
+    .map(provider => ({ provider, values: axes.map(axis => axis.value(provider)) }))
+    .filter(item=>!productRadar || item.values.every(value=>value!==null));
 
   function point(index: number, distance: number) {
     const angle = -Math.PI / 2 + index * Math.PI * 2 / axes.length;
@@ -42,8 +46,12 @@ export default function Insights({ benchmark, t, caption, heading, preserveOrder
   const profileLabel = (provider: Provider) =>
     [methodName(provider), ...axes.map(axis => `${axis.label}: ${axis.display(provider)}`)].join(" · ");
 
+  let status;
+  if (productRadar && !providers.length) status = t("No products have scores for all selected dimensions.");
+  else if (!visible.length) status = t(productRadar ? "Select a product to show its results." : "Select a method to show its results.");
+
   function renderChart() {
-    if (axes.length >= 3) return (<svg viewBox="-285 -173 570 346" role="img" aria-label={t("Capability profile")} aria-describedby={descriptionId}>
+    if (radar) return (<svg viewBox="-285 -173 570 346" role="img" aria-label={t("Capability profile")} aria-describedby={descriptionId}>
           <desc id={descriptionId}>{visible.map(({ provider }) => profileLabel(provider)).join(". ")}</desc>
           {[.25, .5, .75, 1].map(level => <g key={level}>
             <polygon points={ring(level)} className="radar-grid" />
@@ -54,7 +62,7 @@ export default function Insights({ benchmark, t, caption, heading, preserveOrder
             const [labelX, labelY] = point(index, radius + 25);
             const words = axis.label.split(" ");
             const split = Math.ceil(words.length / 2);
-            const lines = words.length > 1 && axis.label.length > 17
+            const lines = words.length > 1 && axis.label.length > 14
               ? [words.slice(0, split).join(" "), words.slice(split).join(" ")] : [axis.label];
             let anchor: "middle" | "start" | "end" = "middle";
             if (labelX > 10) anchor = "start";
@@ -62,7 +70,7 @@ export default function Insights({ benchmark, t, caption, heading, preserveOrder
             return <g key={axis.id}>
               <line x1="0" y1="0" x2={x} y2={y} className="radar-axis" />
               <text x={labelX} y={labelY} textAnchor={anchor} className="radar-label">
-                {lines.map((line, i) => <tspan key={line} x={labelX} dy={i === 0 ? 0 : 14}>{line}</tspan>)}
+                {lines.map((line, i) => <tspan key={i} x={labelX} dy={i === 0 ? 0 : 14}>{line}</tspan>)}
               </text>
             </g>;
           })}
@@ -110,21 +118,34 @@ export default function Insights({ benchmark, t, caption, heading, preserveOrder
     return <p className="chart-empty" role="status">{t("Select at least one metric.")}</p>;
   }
 
-  return <section className="insights-section" aria-labelledby={sectionId}>
+  const standalone=!hideLegend && !productRadar;
+  return <section id={standalone?"charts":undefined} className="insights-section" aria-labelledby={sectionId}>
+    {standalone && <ChartSwitch view={radar?"radar":"bars"} canRadar={availableAxes.length>=3} t={t}
+      onChange={view=>{
+        if (view==="radar" && axes.length<3) {
+          const ids=new Set([...selectedIds,...defaultIds]);
+          for(const axis of availableAxes) {
+            if(ids.size>=3) break;
+            ids.add(axis.id);
+          }
+          setSelectedMetrics([...ids]);
+        }
+        setPreferred(view);
+      }}/>}
     <div className="radar-heading">
       <h2 id={sectionId}>{t(heading ?? "Capability profile")}</h2>
       {!hideLegend && <MetricSelector label="Chart metrics" options={availableAxes} selectedIds={selectedIds}
-        defaultIds={defaultIds} onChange={setSelectedMetrics} t={t} />}
+        requiredIds={productRadar && selectedIds.length<=3 ? selectedIds : []} defaultIds={defaultIds} onChange={setSelectedMetrics} t={t} />}
     </div>
     <div className={`radar-layout ${hideLegend ? "without-legend" : ""}`}>
-    {!hideLegend && <MethodSelector providers={providers.map(item=>item.provider)} hidden={hidden} onChange={setHidden} t={t} colors={colors}
-      coverage={coverageTotal?Object.fromEntries(providers.map(({provider})=>[provider.id,`${coverageTotal}/${coverageTotal}`])):undefined}/>}
+    {!hideLegend && <MethodSelector products={productRadar} providers={providers.map(item=>item.provider)} hidden={hidden} onChange={setHidden} t={t} colors={colors}
+      coverage={productRadar?Object.fromEntries(providers.map(({provider})=>[provider.id,`${axes.length}/${axes.length}`])):undefined}/>}
 
     <figure className="radar-figure">
       <div className="radar-scroll" tabIndex={0} role="region" aria-label={t("Capability profile")}>
         {renderChart()}
       </div>
-      {visible.length === 0 && <p role="status">{t("Select a method to show its results.")}</p>}
+      {status && <p role="status">{status}</p>}
       {caption !== "" && <figcaption>
         {t(caption ?? (defaultAxisCount < 3 ? "Quality score (% of maximum)" : "Quality and category axes show a share of the maximum. Lower latency, memory and measured cost plot farther out when reported."))}
       </figcaption>}
