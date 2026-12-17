@@ -456,7 +456,6 @@
   ],
   "translations": {
     "zh": {
-      "Hosted API": "托管 API",
       "Hosted JSON extraction. Concurrency 4.": "托管 JSON 提取，并发 4。",
       "Single-page scrape plus JSON uses five credits. Fully used monthly plans yield $19, $4.95, $3.99 and $3.745 per thousand from Hobby through Scale. Extra proxy and document charges excluded.": "普通单页抓取 1 分，JSON 加 4 分。月付套餐用满时，Hobby（19 美元／5 千分）每千次 19 美元，Standard（99 美元／10 万分）4.95 美元，Growth（399 美元／50 万分）3.99 美元，Scale（749 美元／100 万分）3.745 美元。额外代理、文件处理另计。",
       "Fetch with Extract. Concurrency 4.": "使用 Fetch 的 Extract 功能，并发 4。",
