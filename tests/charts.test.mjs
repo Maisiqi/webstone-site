@@ -185,6 +185,20 @@ test("the radar starts with all series and lets readers hide or show each one", 
     await React.act(async () => reset.click());
     assert.equal(container.querySelectorAll(".radar-axis").length, 3);
     assert.equal(container.querySelectorAll(".radar-shape").length, 5);
+    const [radar,bars]=container.querySelectorAll(".chart-switch button");
+    const checked=()=>metricOptions.filter(label=>label.querySelector("input").checked);
+    for(const count of [2,1]){
+      await React.act(async()=>checked().at(-1).querySelector("input").click());
+      const selection=checked().map(label=>label.textContent);
+      assert.equal(selection.length,count);
+      assert.equal(container.querySelectorAll(".radar-axis").length,5);
+      await React.act(async()=>bars.click());
+      assert.equal(container.querySelectorAll(".quality-comparison section").length,count);
+      await React.act(async()=>radar.click());
+      assert.deepEqual(checked().map(label=>label.textContent),selection);
+      assert.equal(container.querySelectorAll(".radar-series").length,count);
+      assert.equal(container.querySelectorAll(".radar-dot").length,5*count);
+    }
   } finally {
     await React.act(async () => root.unmount());
     await win.happyDOM.close();

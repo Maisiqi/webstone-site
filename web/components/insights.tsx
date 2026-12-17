@@ -33,11 +33,11 @@ export default function Insights({benchmark,t,overview,colors}: Props) {
   const palette = colors ?? Object.fromEntries(rows.map(({provider},i)=>[provider.id,methodColor(i)]));
 
   // A narrow matrix has more participants than metrics. Rotate it instead of adding unrelated scores.
-  const transpose = availableAxes.length<3;
+  const transpose = axes.length>0 && axes.length<3;
   const visibleRows = rows.filter(({provider})=>!hidden.includes(provider.id));
   const spokes = visibleRows.filter(row=>row.values.some(value=>value!==null));
-  const canRadar = !transpose || spokes.length>=3;
-  const radar = preferred==="radar" && canRadar && (transpose || axes.length>=3);
+  const canRadar = axes.length>=3 || (transpose && spokes.length>=3);
+  const radar = preferred==="radar" && canRadar;
   const completeOnly = overview && radar && !transpose;
   const providers = completeOnly ? rows.filter(row=>row.values.every(value=>value!==null)) : rows;
   const visible = providers.filter(({provider})=>!hidden.includes(provider.id));
@@ -71,7 +71,8 @@ export default function Insights({benchmark,t,overview,colors}: Props) {
           {labels.map((axis, index) => {
             const [x, y] = point(index, radius);
             const [labelX, labelY] = point(index, radius + 25);
-            const text = numbers ? "#"+numbers[axis.id]+" "+(axis.label.length>10 ? axis.label.slice(0,9)+"…" : axis.label) : axis.label;
+            const shortLabel = axis.label.length>10 ? axis.label.slice(0,9)+"…" : axis.label;
+            const text = numbers ? "#"+numbers[axis.id]+" "+shortLabel : axis.label;
             const words = text.split(" ");
             const split = Math.ceil(words.length / 2);
             const lines = words.length > 1 && text.length > 14
@@ -130,22 +131,15 @@ export default function Insights({benchmark,t,overview,colors}: Props) {
     return <p className="chart-empty" role="status">{t("Select at least one metric.")}</p>;
   }
 
+  let caption = "Quality score (% of maximum)";
+  if (completeOnly) caption = "Choose at least three benchmarks. Only products with scores for all selected benchmarks appear.";
+  else if (!overview && defaultAxisCount>=3) caption = "Quality and category axes show a share of the maximum. Lower latency, memory and measured cost plot farther out when reported.";
   const title = t(overview ? "Results comparison" : "Capability profile");
   const coverage = overview ? Object.fromEntries(rows.map(({provider,values})=>
     [provider.id,values.filter(v=>v!==null).length+"/"+axes.length])) : undefined;
   return <section id="charts" className={overview?"insights-section overview-comparisons":"insights-section"} aria-labelledby={sectionId}>
     <ChartSwitch view={radar?"radar":"bars"} canRadar={canRadar} t={t}
-      onChange={view=>{
-        if (view==="radar" && !transpose && axes.length<3) {
-          const ids=new Set([...selectedIds,...defaultIds]);
-          for(const axis of availableAxes) {
-            if(ids.size>=3) break;
-            ids.add(axis.id);
-          }
-          setSelectedMetrics([...ids]);
-        }
-        setPreferred(view);
-      }}/>
+      onChange={setPreferred}/>
     <div className="radar-heading">
       <h2 id={sectionId}>{title}</h2>
       {(!overview || availableAxes.length>=3) && <MetricSelector label={overview?"Benchmarks":"Chart metrics"} options={availableAxes} selectedIds={selectedIds}
@@ -161,8 +155,7 @@ export default function Insights({benchmark,t,overview,colors}: Props) {
         {renderChart()}
       </div>
       {status && <p role="status">{status}</p>}
-      <figcaption>{completeOnly ? t("Choose at least three benchmarks. Only products with scores for all selected benchmarks appear.")
-        : t(overview || defaultAxisCount<3 ? "Quality score (% of maximum)" : "Quality and category axes show a share of the maximum. Lower latency, memory and measured cost plot farther out when reported.")}</figcaption>
+      <figcaption>{t(caption)}</figcaption>
     </figure>
     </div>
   </section>;
