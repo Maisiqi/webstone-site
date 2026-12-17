@@ -260,6 +260,12 @@ test('reported comparisons distinguish source protocols from a shared cohort',as
     await expect(page.getByRole('tooltip')).toContainText(language==='zh'?'不同':'different');
     await page.keyboard.press('Escape');
   }
+  for(const [id, fraction] of [['online-mind2web','282/300'],['webvoyager','483/512']]) {
+    await open(page,`/?benchmark=${id}&version=v1.1.0`,language);
+    await page.locator('.table-summary').getByRole('button').click();
+    await expect(page.getByRole('tooltip')).toContainText(fraction);
+    await page.keyboard.press('Escape');
+  }
   await open(page,'/?benchmark=webmainbench&version=v2.1.0',language);
   await expect(page.locator('.table-summary')).toContainText(language==='zh'?'545 条样本':'545 cases');
 });
