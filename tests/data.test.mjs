@@ -615,3 +615,33 @@ test('catalog product labels refer to registered products and cannot be blank',(
     assert.throws(()=>validateCatalog({...catalog,productNames:{...catalog.productNames,...change}}),/product display name/);
   }
 });
+
+
+test('independent services and local implementations stay distinct across the product registry',()=>{
+  const products=new Map(catalog.methods.map(method=>[method.id,method.productId]));
+  const byProvider=new Map(catalog.methods.flatMap(method=>method.providerIds.map(id=>[id,method.productId])));
+  const deployments=new Map();
+  for(const {report} of files)for(const benchmark of report.benchmarks)for(const provider of benchmark.providers){
+    const product=byProvider.get(provider.id);
+    assert.ok(product,provider.id);
+    const mode=provider.mode.split(' / ')[0];
+    if(!['Hosted API','Open source','Local'].includes(mode))continue;
+    if(deployments.has(product))assert.equal(deployments.get(product),mode,product);
+    deployments.set(product,mode);
+  }
+  const separate=[
+    ['firecrawl-fetch','firecrawl-local','firecrawl-deepseek','firecrawl-parse-json','firecrawl-json'],
+    ['crawl4ai-deepseek','crawl4ai-cloud'], ['scrapegraph-extract','scrapegraphai-deepseek'],
+    ['browser-use-oss-claude-fable-5','browser-use-cloud','browser-use-cloud-native','browser-use-fetch','browser-use-native-solver'],
+    ['browserbase','browserbase-json','browserbase-no-proxy','browserbase-fetch'],
+    ['brightdata','brightdata-unlocker'], ['bocha-ai','bocha-summary'],
+    ['zyte-custom','zyte-product'], ['cloudflare-json','cloudflare-markdown'],
+  ];
+  for(const methods of separate){
+    const ids=methods.map(id=>products.get(id));
+    assert.ok(ids.every(id=>id&&catalog.productNames[id]),methods.join(', '));
+    assert.equal(new Set(ids).size,ids.length,methods.join(', '));
+  }
+  assert.equal(products.get('moli'),products.get('moli-1-1-15'));
+  assert.equal(products.get('browsercode-claude-opus-4-8'),products.get('browsercode-claude-opus-4-7'));
+});

@@ -87,7 +87,9 @@ Use a horizontal comparison when only one or two dimensions are available.
 All local Tracks offer a Track Overview before their
 benchmark tabs. It compares current published results across the constituent
 benchmarks without becoming a new benchmark or inventing an overall score.
-Group rows by the catalog product ID. Each cell starts with the first method
+Group rows by the catalog product ID. Keep separate services, local builds of
+hosted tools and independent APIs from one vendor in separate rows. Versions
+and model settings of the same product share a row. Each cell starts with the first method
 in catalog order that has a primary score. Readers can switch configurations
 independently for each benchmark. Show the tested configuration and link the
 score to its exact edition. Keep missing cells empty and show product coverage

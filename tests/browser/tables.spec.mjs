@@ -474,29 +474,33 @@ function publishedVariant(column,methodId) {
   return {name:provider.name,value,score};
 }
 
-test('Overview switches one product configuration across the table, ranks and bar charts',async({page},testInfo)=>{
+test('Hosted and local Firecrawl have independent scores, details and chart selections',async({page},testInfo)=>{
   await open(page,'/?track=webfetch-api',testInfo.project.metadata.language);
-  const {columns:[column],rows}=overview({id:'webfetch-api'},'L1');
-  const local=publishedVariant(column,'firecrawl-local');
-  const rank=value=>String(1+rows.filter(other=>{
-    const score=column.value(other);
-    if(other.id==='firecrawl'||!numeric(score))return false;
-    return column.direction==='asc'?score<value:score>value;
-  }).length);
-  const row=page.locator('tr[data-provider="firecrawl"]');
-  await expect(row).toHaveCount(1);
-  await expect(row.locator('.rank-cell')).toHaveText(rank(column.value(rows.find(item=>item.id==='firecrawl'))));
-  await row.locator('.config-choice').click();
-  const dialog=page.getByRole('dialog');
-  await dialog.getByRole('radio',{name:local.name}).check();
-  await page.keyboard.press('Escape');
-  await expect(row.locator('.config-choice')).toBeFocused();
-  await expect(row.locator('.rank-cell')).toHaveText(rank(local.value));
-  await expect(row.locator('.numeric a')).toHaveText(local.score);
-  await expect(page.locator('.radar-series')).toHaveAttribute('aria-label',new RegExp('Firecrawl: '+local.score));
+  const {columns:[column]}=overview({id:'webfetch-api'},'L1');
+  const entries=[['firecrawl','firecrawl-fetch','Firecrawl'],['firecrawl-local','firecrawl-local','Firecrawl Local']];
+  const radar=page.locator('.radar-series');
+  for(const [id,method,name] of entries){
+    const measured=publishedVariant(column,method);
+    const row=page.locator('tr[data-provider="'+id+'"]');
+    await expect(row.locator('.numeric a')).toHaveText(measured.score);
+    await expect(row.locator('.config-choice')).toHaveCount(0);
+    await expect(radar).toHaveAttribute('aria-label',new RegExp(name+': '+measured.score));
+    await row.locator('.method-open').click();
+    const dialog=page.getByRole('dialog');
+    await expect(dialog.locator('.method-identity code')).toHaveText(id);
+    await expect(dialog.locator('.method-history li')).toHaveCount(1);
+    await expect(dialog.locator('.method-history')).toContainText(method);
+    await page.keyboard.press('Escape');
+  }
   await page.locator('.chart-switch button').last().click();
-  await expect(page.locator('.quality-series').filter({hasText:'Firecrawl'}).locator('strong')).toHaveText(local.score);
-  await expect(page.locator('.quality-series').filter({hasText:'Firecrawl'})).toHaveCount(1);
+  const firecrawl=page.locator('.quality-series').filter({hasText:'Firecrawl'});
+  await expect(firecrawl).toHaveCount(2);
+  await page.locator('.radar-legend label').filter({hasText:'Firecrawl Local'}).locator('input').uncheck();
+  await expect(firecrawl).toHaveCount(1);
+  await expect(firecrawl.locator('strong')).toHaveText(publishedVariant(column,'firecrawl-fetch').score);
+  await page.locator('.chart-switch button').first().click();
+  await expect(radar).not.toHaveAttribute('aria-label',/Firecrawl Local/);
+  await expect(radar).toHaveAttribute('aria-label',/Firecrawl:/);
 });
 
 test('Overview radar admits products when they cover the chosen benchmarks',async({page},testInfo)=>{
@@ -551,8 +555,8 @@ test('Overview radar fits its frame and keeps every axis label visible',async({p
 
 test('dragging product details onto the backdrop keeps the dialog open',async({page},testInfo)=>{
   const language=testInfo.project.metadata.language;
-  await open(page,'/?track=webfetch-api',language);
-  const button=page.locator('tr[data-provider="firecrawl"] .config-choice');
+  await open(page,'/?track=browser-use',language);
+  const button=page.locator('tr[data-provider="browsercode"] .config-choice').first();
   await expect(button).toHaveAccessibleName(language==='zh'?/方案配置/:/Configuration/);
   await button.click();
   const dialog=page.getByRole('dialog');

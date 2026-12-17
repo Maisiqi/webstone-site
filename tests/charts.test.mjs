@@ -1162,7 +1162,7 @@ test('track overviews join published methods across the latest benchmark edition
   assert.equal(radarAxes(fetch.profile).length,2);
   const search=trackComparison(catalog,snapshots,'websearch','L1');
   assert.equal(search.columns.length,2);
-  assert.equal(search.rows.length,7);
+  assert.equal(search.rows.length,8);
   assert.equal(search.rows.find(row=>row.id==='yuanbao-search').results['lexbench-websearch'].variants.length,2);
   assert.equal(radarAxes(search.profile).length,2);
   assert.equal(trackComparison(catalog,snapshots,'browserarena'),null);
@@ -1256,7 +1256,7 @@ test('track overview URLs, individual tabs and search layers retain the correct 
       assert.deepEqual([...container.querySelectorAll('.track-results thead a')].map(anchor=>new URL(anchor.href).searchParams.get('benchmark')),Object.keys(columns));
       const scoreLinks=[...container.querySelectorAll('.track-results tbody td.numeric a')];
       const buScoreCount=buPopulated.reduce((sum,b)=>sum+new Set(latestFor(b.id).benchmarks[0].providers.map(p=>catalog.methods.find(m=>m.providerIds.includes(p.id)).productId)).size,0);
-      const expectedScoreCounts={'browser-use':buScoreCount,webfetch:10,L1:14,L2:6,L3:2};
+      const expectedScoreCounts={'browser-use':buScoreCount,webfetch:10,L1:16,L2:8,L3:2};
       assert.equal(scoreLinks.length,expectedScoreCounts[columnKey]);
       for(const anchor of scoreLinks){
         const target=new URL(anchor.href).searchParams;
@@ -1439,7 +1439,7 @@ test('comparable overview controls sort scores, filter measured coverage, inspec
       assert.deepEqual(rows().map(row=>row.dataset.provider),['lexmount-browser-agent']);
       assert.equal(container.querySelectorAll('.track-results .best-value').length,0,'one displayed value cannot establish a column winner');
       assert.ok(rows()[0].querySelector('.method-coverage').textContent.includes('4/4'));
-      await React.act(async()=>filter.querySelector('button').click());assert.equal(rows().length,14);
+      await React.act(async()=>filter.querySelector('button').click());assert.equal(rows().length,15);
       await React.act(async()=>container.querySelector('.chart-switch button:first-of-type').click());
       assert.equal(container.querySelectorAll('.radar-series').length,1,'only complete profiles enter the radar');
       assert.equal(container.querySelectorAll('.radar-shape').length,1);
@@ -1478,9 +1478,10 @@ test('overview includes an empty constituent and preserves missing results and s
   assert.equal(oswCol.snapshot,null);
   assert.ok(comparison.rows.every(row=>coverage(row,comparison.columns)<6));
   assert.ok(comparison.profile.providers.every(p=>p.scores['osworld:scoreRate']===null));
-  const browserUse=comparison.rows.find(row=>row.id==='browser-use');
-  assert.equal(coverage(browserUse,comparison.columns),3);
-  assert.equal(new Set(Object.values(browserUse.results).map(cell=>cell.provider.id)).size,3);
+  for(const id of ['browser-use','browser-use-cloud','browser-use-cloud-native']){
+    const row=comparison.rows.find(row=>row.id===id);
+    assert.equal(coverage(row,comparison.columns),1,'independent agents do not share coverage');
+  }
   const empty=trackComparison(catalog,[],'browser-use');
   assert.equal(empty.columns.length,6);assert.equal(empty.rows.length,0);
   const ambiguous=structuredClone(reports);
