@@ -8,9 +8,9 @@ export default function ChartSwitch({view,canRadar,onChange,t}:{
 }) {
   const hint=useId();
   return <div className="column-views chart-switch" role="group" aria-label={t('Chart view')}>
-    <button aria-pressed={view==='bars'} onClick={()=>onChange('bars')}><ChartColumn size={15} aria-hidden="true"/>{t('Bar charts')}</button>
     <button aria-pressed={view==='radar'} disabled={!canRadar} aria-describedby={canRadar?undefined:hint}
       onClick={()=>onChange('radar')}><Radar size={15} aria-hidden="true"/>{t('Radar')}</button>
-    {!canRadar&&<span id={hint}>{t('Radar requires three comparable dimensions.')}</span>}
+    <button aria-pressed={view==='bars'} onClick={()=>onChange('bars')}><ChartColumn size={15} aria-hidden="true"/>{t('Bar charts')}</button>
+    {!canRadar&&<span id={hint}>{t('Radar needs at least three participants with scores or three comparable metrics.')}</span>}
   </div>;
 }
