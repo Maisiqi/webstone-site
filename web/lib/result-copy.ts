@@ -25,6 +25,13 @@ const replay: Copy = ["812 WebArena-Verified tasks executed as fixed action sequ
 const swde: Copy = ["800 archived pages. Full-page exact match uses 740 pages; null handling uses 25 empty reference fields across 24 pages.", "800 份归档网页；整页全对率按 740 页计算，空值处理使用 24 页中的 25 个空参考字段。"];
 const zyte: Copy = ["140 product pages, with six empty reference fields across six pages for null handling.", "140 个商品页，空值处理使用 6 页中的 6 个空参考字段。"];
 
+// Attempt counts and missing denominators apply only to the reported edition.
+const editionScopes: Record<string, Copy> = {
+  "bu-bench-v1-v1.0.0": ["Published BU Bench v1 results use different attempt policies. Cook's 94% uses each task's best graded run, with up to nine runs; its first-run rate is 84%. Costs retain each source's billing basis.", "BU Bench v1 的公开结果采用不同尝试策略。Cook 的 94% 按每题最佳结果计算，最多运行九次；首次运行通过率为 84%。成本保留各来源的统计口径。"],
+  "online-mind2web-v1.0.0": ["The linked report describes 300 Online-Mind2Web tasks. Participants use different judges; the 98.96% result has no disclosed numerator or scored denominator. Costs retain each source's billing basis.", "关联报告描述了 300 道 Online-Mind2Web 任务。各方案采用的裁判不同；98.96% 这一结果未披露通过数和评分分母。成本保留各来源的统计口径。"],
+  "webvoyager-v1.0.0": ["The linked report describes 512 tasks across 13 websites. Other participant reports use different task populations; the 98.95% result has no disclosed numerator or scored denominator. Costs retain each source's billing basis.", "关联报告描述了 13 个网站的 512 道任务，其他方案的来源报告使用不同题目范围；98.95% 这一结果未披露通过数和评分分母。成本保留各来源的统计口径。"],
+};
+
 const scopes: Record<string, Copy> = {
   "lexbench-webfetch-api-v1.0.0": ["530 tasks across eight categories. Recorded scoring revisions differ by method; latency uses the final call and excludes earlier retries.", "8 类任务共 530 题，各方法保留原评分版本；耗时取最终一次调用，不含此前重试。"],
   "lexbench-webfetch-v1": webFetch,
@@ -54,8 +61,6 @@ const scopes: Record<string, Copy> = {
   "lexbench-swde-v1.0.1": swde,
   "lexbench-zyte-product-extraction-v1": zyte,
   "lexbench-zyte-product-extraction-v1.0.1": zyte,
-  "online-mind2web-v1.0.0": ["300 Online-Mind2Web tasks on live websites.", "300 道基于真实网站的 Online-Mind2Web 任务。"],
-  "webvoyager-v1.0.0": ["512 WebVoyager tasks across 13 websites.", "13 个网站的 512 道 WebVoyager 任务。"],
   "osworld-v1.0.0": ["75 OSWorld browser and web-to-document tasks.", "75 道 OSWorld 浏览器及网页与文档联动任务。"],
 };
 
@@ -93,7 +98,7 @@ export function evaluationScopeCopy(
 ) {
   const index = language === "zh" ? 1 : 0;
   const id = typeof target === "string" ? target : target.id;
-  const direct = scopes[id] ?? (canonicalScopeKey(id) ? canonicalScopes.get(canonicalScopeKey(id)!) : undefined);
+  const direct = editionScopes[id] ?? scopes[id] ?? (canonicalScopeKey(id) ? canonicalScopes.get(canonicalScopeKey(id)!) : undefined);
   if (direct) return direct[index];
   if (typeof target === "string") return null;
 
