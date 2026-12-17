@@ -76,6 +76,13 @@ test("published bench views draw meaningful profiles and retain methods with mis
         const sections = [...win.document.querySelectorAll('.quality-comparison section')];
         const qualityIds = new Set(benchmark.metrics.filter(metric=>['ratio','percent','score'].includes(metric.unit) && !metric.signed && metric.direction==='desc').map(metric=>metric.id));
         const expectedAxes = radarAxes(benchmark).filter(axis=>axis.defaultSelected && (qualityIds.has(axis.id) || axis.id.startsWith('category:')));
+        const measured=benchmark.providers.filter(p=>expectedAxes.some(axis=>axis.value(p)!==null));
+        if(measured.length>=3){
+          assert.equal(win.document.querySelectorAll('.radar-label').length,measured.length,file);
+          assert.deepEqual([...win.document.querySelectorAll('.series-key span')].map(el=>el.textContent),expectedAxes.map(axis=>axis.label),file);
+          for(const method of measured)assert.ok(win.document.querySelector('desc').textContent.includes(method.name+': '),file);
+          continue;
+        }
         assert.equal(sections.length, expectedAxes.length, file);
         assert.deepEqual(sections.map(section=>section.querySelector('h3').textContent),expectedAxes.map(axis=>axis.label),file);
         for (const section of sections) {
@@ -1025,7 +1032,7 @@ test("capability profiles do not turn non-comparable timing into an efficiency a
   const { benchmark } = load('webarena-verified', 'v1.1.0');
   assert.ok(radarAxes(benchmark).filter(axis => axis.defaultSelected).every(axis => !/p50|p95/i.test(axis.id)));
   const single = load('simpleqa-verified-excerpts', 'v2.0.0').benchmark;
-  assert.match(render(single), /class="quality-comparison"/, 'One quality dimension uses a comparison instead of artificial radar axes');
+  assert.equal((render(single).match(/class="radar-axis"/g)??[]).length,single.providers.length,'One quality metric compares methods on separate spokes');
 });
 
 test("Browser Use reuses the shared radar only when real quality dimensions are supplied", () => {
@@ -1159,6 +1166,13 @@ test('single-dimension results still draw an honest comparison with zero and mis
     else if(index===1)value=null;
     return {...provider,scores:{...provider.scores,successRate:value}};
   });
+  const profile=render(benchmark);
+  const measured=benchmark.providers.filter(p=>typeof p.scores.successRate==='number');
+  assert.equal((profile.match(/class="radar-dot"/g)??[]).length,measured.length);
+  assert.match(profile,/0.00%/);
+  assert.doesNotMatch(profile,/NaN|Infinity/);
+  // With only two participants the same zero and gap must remain distinguishable in bars.
+  benchmark.providers=benchmark.providers.slice(0,2);
   const html=render(benchmark);
   assert.match(html,/class="quality-comparison" role="group"/);
   assert.doesNotMatch(html,/class="radar-shape"/);
@@ -1222,7 +1236,8 @@ test('track overview URLs, individual tabs and search layers retain the correct 
       assert.ok(container.querySelector('.track-results'),trackId);
       const expectedAxes={'browser-use':buPopulated.length,webfetch:2,L1:2,L2:2,L3:2};
       const columnKey=trackId==='websearch'?initialLayer:trackId;
-      assert.equal(container.querySelectorAll('.overview-comparisons .quality-comparison').length,expectedAxes[columnKey]);
+      await React.act(async()=>container.querySelector('.chart-switch button:last-of-type').click());
+      assert.equal(container.querySelectorAll('.overview-comparisons .quality-comparison section').length,expectedAxes[columnKey]);
       const columns=expectedColumns[columnKey];
       assert.deepEqual([...container.querySelectorAll('.track-results thead a')].map(anchor=>new URL(anchor.href).searchParams.get('benchmark')),Object.keys(columns));
       const scoreLinks=[...container.querySelectorAll('.track-results tbody td.numeric a')];
@@ -1313,10 +1328,10 @@ test('a two-dimensional comparison retains a populated category alongside overal
   const win=new Window();
   try{
     win.document.body.innerHTML=render(benchmark);
-    assert.equal(win.document.querySelectorAll('.quality-comparison section').length,2);
+    assert.equal(win.document.querySelectorAll('.radar-series').length,2);
     assert.equal(win.document.querySelectorAll('.metric-selector input').length,2);
-    assert.ok([...win.document.querySelectorAll('.quality-comparison h3')].some(heading=>heading.textContent===benchmark.categories[0].name));
-    assert.equal(win.document.querySelectorAll('.quality-series').length,benchmark.providers.length*2);
+    assert.ok([...win.document.querySelectorAll('.series-key span')].some(heading=>heading.textContent===benchmark.categories[0].name));
+    assert.equal(win.document.querySelectorAll('.radar-dot').length,benchmark.providers.length*2);
   }finally{await win.happyDOM.close();}
 });
 
@@ -1332,6 +1347,7 @@ test('compact chart Reset restores selected metrics and visible results for one 
       const menu=container.querySelector('.metric-selector');
       const selected=()=>[...menu.querySelectorAll('input')].filter(input=>input.checked).map(input=>input.parentElement.textContent);
       const expected=selected();
+      await React.act(async()=>container.querySelector('.chart-switch button:last-of-type').click());
       const sectionCount=container.querySelectorAll('.quality-comparison section').length;
       const seriesCount=container.querySelectorAll('.quality-series').length;
       for(const input of menu.querySelectorAll('input')) if(input.checked)await React.act(async()=>input.click());
@@ -1370,10 +1386,9 @@ test('overview defaults expose coverage, tested configurations and an actual sco
       if(trackId==='webfetch')assert.ok(win.document.querySelector('.track-results [data-provider=moli]').textContent.includes('1.1.17'));
       if(trackId==='browser-use'){
         const populated=comparison.columns.filter(col=>col.snapshot);
-        const totalSeries=populated.reduce((sum,col)=>sum+new Set(col.benchmark.providers.map(p=>catalog.methods.find(m=>m.providerIds.includes(p.id)).productId)).size,0);
-        assert.equal(win.document.querySelectorAll('.overview-comparisons .quality-comparison').length,populated.length);
-        assert.equal(win.document.querySelectorAll('.overview-comparisons .quality-series').length,totalSeries,'one measured score per product and benchmark');
-        assert.equal(win.document.querySelectorAll('.overview-comparisons .radar-shape').length,0,'sparse overview starts with per-benchmark comparisons');
+        assert.equal(win.document.querySelectorAll('.overview-comparisons .radar-axis').length,populated.length);
+        const complete=comparison.rows.filter(row=>populated.every(col=>typeof row.results[col.info.id]?.provider.scores[col.metric.id]==='number'));
+        assert.equal(win.document.querySelectorAll('.overview-comparisons .radar-shape').length,complete.length);
       }
       assert.ok(values.length);
     }finally{await win.happyDOM.close();}
@@ -1411,19 +1426,19 @@ test('comparable overview controls sort scores, filter measured coverage, inspec
       assert.equal(container.querySelectorAll('.track-results .best-value').length,0,'one displayed value cannot establish a column winner');
       assert.ok(rows()[0].querySelector('.method-coverage').textContent.includes('4/4'));
       await React.act(async()=>filter.querySelector('button').click());assert.equal(rows().length,14);
-      await React.act(async()=>container.querySelector('.chart-switch button:nth-child(2)').click());
+      await React.act(async()=>container.querySelector('.chart-switch button:first-of-type').click());
       assert.equal(container.querySelectorAll('.radar-series').length,1,'only complete profiles enter the radar');
       assert.equal(container.querySelectorAll('.radar-shape').length,1);
-      await React.act(async()=>container.querySelector('.chart-switch button').click());
+      await React.act(async()=>container.querySelector('.chart-switch button:last-of-type').click());
       const search=container.querySelector('input[type="search"]');
       await React.act(async()=>{const setter=Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype,'value').set;setter.call(search,'Ouroboros');search.dispatchEvent(new win.Event('input',{bubbles:true}));});
       assert.equal(container.querySelectorAll('.method-selector .radar-legend label').length,1);
       const clear=[...container.querySelectorAll('.method-selection-actions button')].find(button=>button.textContent===t('Clear'));
       await React.act(async()=>clear.click());assert.equal(container.querySelectorAll('.quality-series').length,0);
-      assert.ok(container.querySelector('.benchmark-comparisons').textContent.includes(t('Select a product to show its results.')));
-      await React.act(async()=>container.querySelector('.chart-switch button:nth-child(2)').click());
+      assert.ok(container.querySelector('.radar-figure').textContent.includes(t('Select a product to show its results.')));
+      await React.act(async()=>container.querySelector('.chart-switch button:first-of-type').click());
       assert.equal(container.querySelectorAll('.radar-series').length,0,'chart selection survives a view change');
-      await React.act(async()=>container.querySelector('.chart-switch button').click());
+      await React.act(async()=>container.querySelector('.chart-switch button:last-of-type').click());
       await React.act(async()=>container.querySelector('.method-selection-actions button').click());assert.equal(container.querySelectorAll('.quality-series').length,19);
       await React.act(async()=>container.querySelector('tr[data-provider="aside"] .method-open').click());
       assert.ok(container.querySelector('.method-dialog').open);
@@ -1602,10 +1617,11 @@ test('mixed overview radar uses only comparable axes and their coverage',async()
     const container=win.document.createElement('div');win.document.body.append(container);const root=require('react-dom/client').createRoot(container);
     try{
       await React.act(async()=>root.render(React.createElement(TrackResults,{catalog:fixture,snapshots,trackId:'browser-use',layer:'L1',onLayer:()=>{},t:x=>x,language:'en'})));
+      await React.act(async()=>container.querySelector('.chart-switch button:last-of-type').click());
       const selector=container.querySelector('.method-selector .radar-legend');
       assert.equal(selector.textContent.includes('Ouroboros'),excluded==='reported','source provenance does not hide a measured method');
       assert.ok([...selector.querySelectorAll('label')].find(label=>label.textContent.includes('Lexmount Browser Agent')).textContent.includes(`3/${axes}`),'selector coverage counts only chart axes');
-      const radar=container.querySelector('.chart-switch button:nth-child(2)');
+      const radar=container.querySelector('.chart-switch button:first-of-type');
       assert.equal(radar.textContent,'Radar');
       await React.act(async()=>radar.click());
       assert.equal(container.querySelectorAll('.radar-shape').length,excluded==='reported'?0:1);

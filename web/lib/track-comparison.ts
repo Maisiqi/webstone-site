@@ -1,5 +1,4 @@
 import { rankableMetric, compareValues, compareVersions, resolveBenchmark, type Benchmark, type BenchmarkInfo, type Catalog, type Metric, type Provider, type Snapshot } from './results.ts';
-import { radarAxes } from './radar.ts';
 import { methodIdentity } from './methods.ts';
 
 export type ComparisonColumn = { info: BenchmarkInfo; benchmark: Benchmark | null; metric: Metric; snapshot: Snapshot | null };
@@ -69,27 +68,4 @@ export function trackComparison(catalog: Catalog, snapshots: Snapshot[], trackId
     metrics,keyMetricIds:metrics.map(metric=>metric.id),categories:[],providers,providerCount:providers.length,
   };
   return {track,columns,rows,profile};
-}
-
-function hasRadar(benchmark: Benchmark) {
-  return radarAxes(benchmark).filter(axis=>axis.defaultSelected).length>=3;
-}
-
-export function radarProfiles(profile: Benchmark, columns: ComparisonColumn[], rows: ComparisonRow[]) {
-  if (hasRadar(profile)) {
-    const byId = new Map(profile.providers.map(provider=>[provider.id,provider]));
-    const providers = rows.flatMap(row=>byId.get(row.id) ?? []);
-    return {crossBenchmark:true, profiles:[{...profile,providers,providerCount:providers.length}]};
-  }
-  // Keep each metric profile inside one benchmark and use the configurations selected in the table.
-  const profiles = columns.flatMap(({benchmark,info})=>{
-    if (!benchmark) return [];
-    const providers = rows.flatMap(row=>{
-      const measurement = row.results[info.id]?.provider;
-      return measurement ? [{...measurement,id:row.id,name:row.name}] : [];
-    });
-    const candidate = {...benchmark,providers,providerCount:providers.length};
-    return hasRadar(candidate) ? [candidate] : [];
-  });
-  return {crossBenchmark:false,profiles};
 }

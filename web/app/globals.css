@@ -608,7 +608,8 @@ a.result-published { display: inline-flex; align-items: center; gap: 4px; }
 
 /* Keep the two rows on each report page equal, including single-column layouts. */
 .article-grid { grid-auto-rows: 1fr; }
-.article-card .article-date { margin-top: auto; }
+.article-row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; grid-template-rows: auto auto auto auto auto 1fr; row-gap: 12px; }
+.article-card { display: grid; grid-row: 1 / -1; grid-template-rows: subgrid; align-items: start; }
 .article-tags { align-content: start; }
 .article-tags a { min-width: 0; overflow-wrap: anywhere; }
 .article-tags svg { flex-shrink: 0; }
@@ -693,11 +694,8 @@ a.result-published { display: inline-flex; align-items: center; gap: 4px; }
 .chart-switch button { min-height: 36px; }
 .chart-switch button:disabled { color: #596b60; border-color: #d6e0da; background: #f5f7f5; cursor: not-allowed; }
 .chart-switch span { font-size: 12px; color: #50675a; }
-.radar-scope label { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.radar-scope select { max-width: 100%; padding: 7px; border: 1px solid #b9ccbe; border-radius: 6px; background: #fff; color: #214f38; }
 .layer-control { margin-bottom: 12px; }
 .results-controls .layer-control { margin-bottom: 0; }
-.radar-scope { font-size: 13px; color: #50675a; }
 @media (max-width: 760px) {
   .overview-leaderboard .table-scroll { --provider-width: clamp(116px, 37vw, 162px); --data-column-width: 164px; }
   .track-results .product-open .provider-mark { display: none; }
@@ -736,11 +734,6 @@ a.result-published { display: inline-flex; align-items: center; gap: 4px; }
   .overview-comparisons .method-selector .radar-legend { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 .overview-comparisons { margin-top: 24px; }
-.benchmark-comparisons { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,360px),1fr)); gap: 16px; }
-.benchmark-comparisons .insights-section { margin-top: 0; }
-.benchmark-comparisons h2 { font-size: 16px; }
-.benchmark-comparisons .quality-comparison h3 { font-size: 12px; color: #596b60; }
-.radar-layout.without-legend { display: block; }
 .method-selector { grid-column: 2; grid-row: 1; min-width: 0; max-height: 430px; display: flex; flex-direction: column; gap: 8px; }
 .method-search { display: grid; gap: 4px; font-size: 12px; color: #365b43; }
 .method-search input { min-width: 0; width: 100%; padding: 7px; border: 1px solid #c2d5c9; border-radius: 5px; background: #fff; }
@@ -750,7 +743,6 @@ a.result-published { display: inline-flex; align-items: center; gap: 4px; }
 .method-selector .radar-legend label { overflow-wrap: anywhere; flex-shrink: 0; }
 .comparison-empty { padding: 16px; color: #596b60; font-size: 13px; }
 @media (max-width: 760px) {
-  .benchmark-comparisons { grid-template-columns: minmax(0,1fr); }
   .method-selector { grid-column: 1; grid-row: auto; max-height: 210px; }
   .method-selector .radar-legend { display: grid; grid-template-columns: minmax(0,1fr); }
 }
@@ -759,14 +751,10 @@ a.result-published { display: inline-flex; align-items: center; gap: 4px; }
   .track-list-expand summary { cursor: pointer; }
   .track-card:has(.track-list-expand[open]) .track-benchmark-list { display: none; }
 }
-.overview-chart-layout { max-width: 1480px; display: grid; grid-template-columns: minmax(0,1fr) minmax(180px,280px); gap: 16px; align-items: start; }
-.overview-chart-layout > .method-selector { grid-column: 2; grid-row: 1; }
-.overview-chart-layout > .benchmark-comparisons { grid-column: 1; grid-row: 1; }
-@media (max-width: 1100px) {
-  .overview-chart-layout { grid-template-columns: minmax(0,1fr); }
-  .overview-chart-layout > .method-selector { grid-column: 1; grid-row: 1; max-height: 210px; }
-  .overview-chart-layout > .benchmark-comparisons { grid-column: 1; grid-row: 2; }
-}
+.series-key { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px 20px; font-size: 13px; font-weight: 600; }
+.series-key span::before { content: ""; display: inline-block; width: 14px; height: 3px; margin-right: 6px; vertical-align: middle; background: currentColor; }
+.overview-comparisons .quality-comparison { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,300px),1fr)); gap: 24px; }
+.overview-comparisons .quality-comparison section { margin: 0; }
 .sidebar-footer { display: grid; grid-template-columns: auto auto; gap: 4px; }
 .sidebar-footer .language-control button { min-width: 0; padding: 5px 6px; font-size: 11px; }
 .sidebar-resources > summary { padding-inline: 3px; font-size: 10px; }

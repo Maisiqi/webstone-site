@@ -93,10 +93,12 @@ independently for each benchmark. Show the tested configuration and link the
 score to its exact edition. Keep missing cells empty and show product coverage
 across all constituent benchmarks. Rank by one primary score at a time, starting
 with the first benchmark and placing missing values last. Bar charts follow the
-same selections. A cross-benchmark radar needs at least three primary scores
-and shows only products with scores on every selected axis. When fewer than
-three benchmarks qualify, readers can view the metric profile of one named
-benchmark at a time. Radar requires at least three comparable dimensions.
+same selections. Both charts use the same product-by-benchmark matrix of
+primary scores. Radar comes first. With three or more benchmarks, each spoke
+represents a benchmark and each line a product with all selected scores.
+With fewer benchmarks, each spoke represents a product and each line one
+benchmark. Missing scores leave gaps. Benchmark pages use the same rule for
+methods and metrics. If neither direction provides three spokes, show bars.
 Search overviews retain the L1/L2/L3 distinction.
 Product details list method IDs, configurations, scores and sources.
 A shared URL never establishes method equivalence.

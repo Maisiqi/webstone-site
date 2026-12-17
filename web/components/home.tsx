@@ -31,10 +31,14 @@ export function EvaluationReports({ catalog, snapshots, t, current, language = "
   }, [reports.length]);
   const pageCount = Math.ceil(reports.length / pageSize);
   const selectedPage = Math.min(page, Math.max(0, pageCount - 1));
+  const visible = reports.slice(selectedPage * pageSize, (selectedPage + 1) * pageSize);
+  const columns = pageSize / 2;
+  const rows = [visible.slice(0,columns),visible.slice(columns)].filter(row=>row.length);
   if (reports.length === 0) return null;
   return <section className="evaluation-articles" id="reports" aria-labelledby="reports-heading">
     <h2 id="reports-heading">{t("Reports")}</h2>
-    <div className="article-grid" ref={grid} data-page-size={pageSize}>{reports.slice(selectedPage * pageSize, (selectedPage + 1) * pageSize).map(article => {
+    <div className="article-grid" ref={grid} data-page-size={pageSize}>
+      {rows.map(row=><div key={row[0].source} className="article-row">{row.map(article => {
       const Icon = TRACK_ICONS[article.track.id] ?? BookOpenText;
       return <article key={article.source} className="article-card" data-report={article.source} data-track={article.track.id}>
         <div className="article-topic"><Icon size={18} aria-hidden="true" /><span>{t(article.track.name)}</span></div>
@@ -47,7 +51,8 @@ export function EvaluationReports({ catalog, snapshots, t, current, language = "
           {article.benchmarks.map(benchmark => <a key={benchmark.id} href={benchmarkHref(benchmark.id)}>{t(benchmark.name)} <ArrowRight size={12} aria-hidden="true" /></a>)}
         </div>
       </article>;
-    })}</div>
+    })}</div>)}
+    </div>
     {pageCount > 1 && <nav className="report-pagination" aria-label={t("Report pages")}>
       <button disabled={selectedPage === 0} onClick={() => setPage(selectedPage - 1)}>{t("Previous")}</button>
       <span role="status">{selectedPage + 1} / {pageCount}</span>
