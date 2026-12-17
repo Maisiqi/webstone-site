@@ -10,8 +10,8 @@ import type { BenchmarkInfo, Catalog, Snapshot } from "../lib/results";
 type Props = { catalog: Catalog; snapshots: Snapshot[]; language?: Language; t: (value: string) => string };
 export const TRACK_ICONS: Record<string, typeof Globe2> = { webfetch: Globe2, websearch: Search, "trajectory-replay": Bot, webextract: FileJson2, "browser-use": MousePointerClick };
 
-export function EvaluationReports({ catalog, snapshots, t, current, language = "en" }: Props & { current?: BenchmarkInfo }) {
-  const reports = evaluationReports(catalog, snapshots, current, language);
+export function EvaluationReports({ catalog, snapshots, t, current, language = "en", articles }: Props & { current?: BenchmarkInfo; articles?: ReturnType<typeof evaluationReports> }) {
+  const reports = articles ?? evaluationReports(catalog, snapshots, current, language);
   const [page, setPage] = useState(0);
   const grid = useRef<HTMLDivElement>(null);
   const [pageSize, setPageSize] = useState(6);

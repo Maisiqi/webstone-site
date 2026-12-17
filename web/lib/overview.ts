@@ -31,10 +31,19 @@ export function navigationGroups(catalog: Catalog) {
   }));
 }
 
+export function outputLayers(benchmarks: BenchmarkInfo[]) {
+  return [...new Set(benchmarks.flatMap(bench=>bench.outputLayer ? [bench.outputLayer] : []))].sort();
+}
+
+export function benchmarkTabs(benchmarks: BenchmarkInfo[]) {
+  return benchmarks.filter((bench,index)=>!bench.searchGroup ||
+    benchmarks.findIndex(item=>item.searchGroup===bench.searchGroup)===index);
+}
+
 export function trackOverview(catalog: Catalog) {
   return navigationGroups(catalog).flatMap(group => group.tracks.filter(track => !track.url).map(track => ({
     ...track, groupName: group.name, views: track.benchmarks,
-    benchmarks: track.benchmarks.filter(benchmark => !benchmark.outputLayer || benchmark.outputLayer === "L1"),
+    benchmarks: benchmarkTabs(track.benchmarks),
   })));
 }
 
