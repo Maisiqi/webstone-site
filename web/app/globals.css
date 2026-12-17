@@ -377,7 +377,7 @@ a.result-published { display: inline-flex; align-items: center; gap: 4px; }
 .radar-figure { margin: 0; padding: 10px; border: 1px solid #dce5dd; border-radius: 8px; background: #fff; }
 .radar-scroll { overflow-x: auto; }
 .radar-scroll:focus-visible { outline: 2px solid #286449; outline-offset: 2px; }
-.radar-figure svg { display: block; width: 100%; min-width: 470px; max-width: 660px; height: auto; margin: auto; }
+.radar-figure svg { display: block; width: 100%; min-width: 0; max-width: 660px; height: auto; margin: auto; }
 .radar-figure p, .radar-figure figcaption { margin: 0 0 8px; text-align: center; color: #55645b; font-size: 13px; }
 .radar-grid { fill: none; stroke: #e1e9e1; }
 .radar-axis { stroke: #d8e4db; }
@@ -504,7 +504,7 @@ a.result-published { display: inline-flex; align-items: center; gap: 4px; }
   .radar-figure, .radar-legend { grid-column: 1; grid-row: auto; }
   .radar-legend { display: flex; flex-wrap: wrap; }
   .radar-legend label { max-width: 100%; }
-  .radar-figure svg { min-width: 420px; }
+  .radar-label { font-size: 16px; }
 }
 
 /* Editorial cards keep their reading width even when only one article matches. */
@@ -606,11 +606,12 @@ a.result-published { display: inline-flex; align-items: center; gap: 4px; }
 .overview-actions .overview-star { display: inline-flex; align-items: center; gap: 7px; padding: 11px 13px; border: 1px solid #87ab98; border-radius: 7px; color: #edf8ef; font-size: 13px; }
 .track-group-label { display: block; margin-bottom: 11px; color: #64746a; font-size: 10px; letter-spacing: .04em; }
 
-/* Share row sizing so long report titles keep dates and related links aligned. */
-@supports (grid-template-rows: subgrid) {
-  .article-card { display: grid; grid-row: span 6; grid-template-rows: subgrid; align-items: start; }
-}
+/* Keep the two rows on each report page equal, including single-column layouts. */
+.article-grid { grid-auto-rows: 1fr; }
+.article-card .article-date { margin-top: auto; }
 .article-tags { align-content: start; }
+.article-tags a { min-width: 0; overflow-wrap: anywhere; }
+.article-tags svg { flex-shrink: 0; }
 
 .brand-mark { position: relative; display: block; flex: 0 0 34px; width: 34px; height: 27px; overflow: hidden; border-radius: 5px; }
 .brand-mark img { position: absolute; display: block; width: 82px; max-width: none; height: auto; left: -24px; top: 0; }
@@ -688,7 +689,14 @@ a.result-published { display: inline-flex; align-items: center; gap: 4px; }
 .product-dialog label:has(input) { cursor: pointer; }
 .product-dialog input { accent-color: #17694d; }
 .product-dialog b { margin-left: auto; white-space: nowrap; }
-.overview-chart-controls button { display: inline-flex; align-items: center; gap: 6px; }
+#charts .chart-switch { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.chart-switch button { min-height: 36px; }
+.chart-switch button:disabled { color: #596b60; border-color: #d6e0da; background: #f5f7f5; cursor: not-allowed; }
+.chart-switch span { font-size: 12px; color: #50675a; }
+.radar-scope label { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.radar-scope select { max-width: 100%; padding: 7px; border: 1px solid #b9ccbe; border-radius: 6px; background: #fff; color: #214f38; }
+.layer-control { margin-bottom: 12px; }
+.results-controls .layer-control { margin-bottom: 0; }
 .radar-scope { font-size: 13px; color: #50675a; }
 @media (max-width: 760px) {
   .overview-leaderboard .table-scroll { --provider-width: clamp(116px, 37vw, 162px); --data-column-width: 164px; }
@@ -723,13 +731,11 @@ a.result-published { display: inline-flex; align-items: center; gap: 4px; }
 .method-history li { display: grid; gap: 4px; }
 .method-history a { color: #17694d; text-decoration: underline; }
 .method-history span { color: #596b60; }
-.overview-comparisons { scroll-margin-top: 76px; }
-.overview-comparisons .radar-figure svg { min-width: 0; }
+#charts, #reports { scroll-margin-top: 76px; }
 @media (max-width: 760px) {
-  .overview-comparisons .radar-label { font-size: 16px; }
   .overview-comparisons .method-selector .radar-legend { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
-.overview-chart-controls { margin-block: 24px 12px; }
+.overview-comparisons { margin-top: 24px; }
 .benchmark-comparisons { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,360px),1fr)); gap: 16px; }
 .benchmark-comparisons .insights-section { margin-top: 0; }
 .benchmark-comparisons h2 { font-size: 16px; }
@@ -741,7 +747,7 @@ a.result-published { display: inline-flex; align-items: center; gap: 4px; }
 .method-selection-actions { display: flex; gap: 8px; }
 .method-selection-actions button { padding: 4px 8px; border: 1px solid #c2d5c9; border-radius: 5px; background: #fff; color: #315d43; font-size: 12px; }
 .method-selector .radar-legend { min-height: 0; overflow-y: auto; flex: 1; display: flex; flex-direction: column; flex-wrap: nowrap; }
-.method-selector .radar-legend label { flex-shrink: 0; }
+.method-selector .radar-legend label { overflow-wrap: anywhere; flex-shrink: 0; }
 .comparison-empty { padding: 16px; color: #596b60; font-size: 13px; }
 @media (max-width: 760px) {
   .benchmark-comparisons { grid-template-columns: minmax(0,1fr); }
