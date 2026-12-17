@@ -518,7 +518,7 @@ test('Overview radar admits products when they cover the chosen benchmarks',asyn
   for(const axis of axes.filter(col=>!selected.includes(col)))await page.locator('.metric-selector').getByRole('checkbox',{name:axis.info.name.replace(/^LexBench /,''),exact:true}).uncheck();
   await expect(page.locator('.radar-shape')).toHaveCount(complete(selected));
   await expect(page.locator('.radar-legend')).toContainText('BrowserCode');
-  await expect(page.locator('.metric-selector input:checked:disabled')).toHaveCount(3);
+  await expect(page.locator('.metric-selector input:checked:disabled')).toHaveCount(0);
   await page.keyboard.press('Escape');
   const row=page.locator('tr[data-provider="browsercode"]');
   const cell=row.locator(columnSelector(target.id));
@@ -529,6 +529,31 @@ test('Overview radar admits products when they cover the chosen benchmarks',asyn
   expect(await series.getAttribute('aria-label')).toContain(target.info.name+': '+variant.score);
   await expect(cell.locator('a')).toHaveText(variant.score);
   await expect(cell.locator('a')).toHaveAttribute('title',variant.name);
+});
+
+test('Overview keeps one or two primary scores selected in either chart',async({page},testInfo)=>{
+  const {columns,rows}=overview({id:'browser-use'},'L1');
+  for(const start of [0,1]){
+    await open(page,'/?track=browser-use',testInfo.project.metadata.language);
+    const charts=page.locator('#charts'),switches=charts.locator('.chart-switch button');
+    await switches.nth(start).click();
+    const menu=charts.locator('.metric-selector');
+    for(const n of [2,1]){
+      await menu.locator('summary').click();
+      const checked=menu.locator('input:checked');
+      while(await checked.count()>n)await checked.last().uncheck();
+      await page.keyboard.press('Escape');
+      const selected=columns.slice(0,n);
+      const expected=rows.filter(row=>selected.some(column=>numeric(column.value(row))));
+      await switches.first().click();
+      await expect(charts.locator('.radar-label')).toHaveCount(expected.length);
+      await expect(charts.locator('.radar-series')).toHaveCount(n);
+      await switches.last().click();
+      expect(await charts.locator('.quality-comparison h3').allTextContents()).toEqual(selected.map(c=>c.info.name.replace(/^LexBench /,'')));
+      await expect(checked).toHaveCount(n);
+      await switches.nth(start).click();
+    }
+  }
 });
 
 test('Overview radar fits its frame and keeps every axis label visible',async({page},testInfo)=>{

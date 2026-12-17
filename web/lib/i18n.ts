@@ -19,7 +19,7 @@ const chinese: Record<string, string> = {
   "Select a product to show its results.": "选择产品后即可查看成绩。",
   "No products have results for every benchmark.": "暂无覆盖全部基准的产品。",
   "Charts": "图表",
-  "Choose at least three benchmarks. Only products with scores for all selected benchmarks appear.": "至少选择三项基准。雷达图只显示所选各项成绩齐全的产品。",
+  "Only products with scores for all selected benchmarks appear.": "雷达图只显示所选各项成绩齐全的产品。",
   "No products have scores for all selected dimensions.": "没有产品在所选维度上都有得分。",
   "Choose a configuration for each benchmark. The table and charts start with the first scored configuration in the catalog.": "可为每项基准单独选择配置。表格和图表默认使用目录中第一个有成绩的配置。",
   "Evaluation source": "评测来源",

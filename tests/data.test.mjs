@@ -642,6 +642,8 @@ test('independent services and local implementations stay distinct across the pr
     assert.ok(ids.every(id=>id&&catalog.productNames[id]),methods.join(', '));
     assert.equal(new Set(ids).size,ids.length,methods.join(', '));
   }
-  assert.equal(products.get('moli'),products.get('moli-1-1-15'));
-  assert.equal(products.get('browsercode-claude-opus-4-8'),products.get('browsercode-claude-opus-4-7'));
+  for(const [product,methods] of [
+    ['moli',['moli','moli-1-1-15']],
+    ['browsercode',['browsercode-claude-opus-4-8','browsercode-claude-opus-4-7']],
+  ])for(const method of methods)assert.equal(products.get(method),product,method);
 });

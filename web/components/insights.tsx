@@ -132,7 +132,7 @@ export default function Insights({benchmark,t,overview,colors}: Props) {
   }
 
   let caption = "Quality score (% of maximum)";
-  if (completeOnly) caption = "Choose at least three benchmarks. Only products with scores for all selected benchmarks appear.";
+  if (completeOnly) caption = "Only products with scores for all selected benchmarks appear.";
   else if (!overview && defaultAxisCount>=3) caption = "Quality and category axes show a share of the maximum. Lower latency, memory and measured cost plot farther out when reported.";
   const title = t(overview ? "Results comparison" : "Capability profile");
   const coverage = overview ? Object.fromEntries(rows.map(({provider,values})=>
@@ -143,7 +143,7 @@ export default function Insights({benchmark,t,overview,colors}: Props) {
     <div className="radar-heading">
       <h2 id={sectionId}>{title}</h2>
       {(!overview || availableAxes.length>=3) && <MetricSelector label={overview?"Benchmarks":"Chart metrics"} options={availableAxes} selectedIds={selectedIds}
-        requiredIds={overview && selectedIds.length<=3 ? selectedIds : []} defaultIds={defaultIds} onChange={setSelectedMetrics} t={t} />}
+        requiredIds={overview && selectedIds.length===1 ? selectedIds : []} defaultIds={defaultIds} onChange={setSelectedMetrics} t={t} />}
     </div>
     <div className="radar-layout">
     <MethodSelector products={overview} providers={providers.map(item=>item.provider)} hidden={hidden} onChange={setHidden} t={t}
