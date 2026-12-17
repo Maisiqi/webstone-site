@@ -3,13 +3,12 @@
 import { useState } from 'react';
 import { ArrowUpRight, ChevronRight, SlidersHorizontal } from 'lucide-react';
 import { rankableMetric, bestValueLabel, canonicalVersion, formatMetric, type Catalog, type Snapshot } from '../lib/results';
-import { chartable, radarProfiles, coverage, orderComparison, trackComparison, type Choices, type ComparisonRow } from '../lib/track-comparison';
+import { chartable, coverage, orderComparison, trackComparison, type Choices, type ComparisonRow } from '../lib/track-comparison';
 import { benchmarkHref } from '../lib/overview';
 import { providerColors } from '../lib/presentation';
-import ChartSwitch, {type ChartView} from './chart-switch';
 import LayerControl from './layer-control';
 import Insights from './insights';
-import MethodSelector, {methodColor} from './method-selector';
+import {methodColor} from './method-selector';
 import InfoTooltip from './info-tooltip';
 import ProductDetails from './product-details';
 import MethodLabel from './method-label';
@@ -23,9 +22,6 @@ export default function TrackResults({catalog,snapshots,trackId,layer,onLayer,t}
   const comparison = trackComparison(catalog,snapshots,trackId,layer,choices);
   const [sort,setSort] = useState<{id:string;direction:'asc'|'desc'}|null>(null);
   const [completeOnly,setCompleteOnly] = useState(false);
-  const [chartView,setChartView] = useState<ChartView>('bars');
-  const [scope,setScope]=useState('');
-  const [hidden,setHidden]=useState<string[]>([]);
   const [selected,setSelected] = useState<string|null>(null);
   if (!comparison) return <p>{t('No results for this benchmark')}</p>;
   const {columns,rows,profile} = comparison;
@@ -35,13 +31,11 @@ export default function TrackResults({catalog,snapshots,trackId,layer,onLayer,t}
   const chartColumns = columns.filter(chartable);
 
   const comparableRows=ordered.filter(row=>coverage(row,chartColumns)>0);
-  const chartRows=comparableRows.filter(row=>!hidden.includes(row.id));
-  const colorMap=Object.fromEntries([...rows].sort((a,b)=>a.id.localeCompare(b.id)).map((row,index)=>[row.id,methodColor(index)]));
+  const byId = new Map(profile.providers.map(provider=>[provider.id,provider]));
+  const providers = comparableRows.flatMap(row=>byId.get(row.id) ?? []);
+  const colors = Object.fromEntries([...rows].sort((a,b)=>a.id.localeCompare(b.id)).map((row,i)=>[row.id,methodColor(i)]));
   const product=rows.find(row=>row.id===selected);
   const benchmarks=catalog.benchmarks.filter(item=>item.trackId===trackId);
-  const {crossBenchmark, profiles}=radarProfiles(profile,chartColumns,comparableRows);
-  const active=profiles.find(item=>item.id===scope) ?? profiles[0];
-  const radar=chartView==='radar' && active;
   return <>
     <LayerControl benchmarks={benchmarks} layer={layer} onLayer={onLayer} t={t}/>
     <ResultsTable caption={`${comparison.track.name} ${t('Overview')}`} rows={ordered} columns={columns.map((col):TableColumn<ComparisonRow>=>({
@@ -74,27 +68,9 @@ export default function TrackResults({catalog,snapshots,trackId,layer,onLayer,t}
         <ChevronRight size={14} aria-hidden="true"/>
       </button>}
     />
-    {chartColumns.length > 0 && <section id="charts" className="overview-comparisons" aria-label={t('Results comparison')}>
-      <ChartSwitch view={radar?'radar':'bars'} canRadar={!!active} onChange={setChartView} t={t}/>
-      {radar ? <>
-        <div className="radar-scope">
-          {crossBenchmark ? t('Choose at least three benchmarks. Only products with scores for all selected benchmarks appear.') :
-            <label>{t('Metrics from')} {profiles.length===1 ? <strong>{radar.name}</strong> :
-              <select value={radar.id} onChange={event=>setScope(event.target.value)}>
-                {profiles.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
-              </select>}
-            </label>}
-        </div>
-        {!comparableRows.length?<p role="status">{t('No products have results for every benchmark.')}</p>:
-          <Insights key={radar.id} benchmark={radar}
-            t={t} caption={crossBenchmark?'':undefined} preserveOrder productRadar colors={colorMap} hiddenMethods={hidden} onHiddenChange={setHidden}/>}
-      </>
-        : <div className="overview-chart-layout"><MethodSelector products providers={comparableRows} hidden={hidden} onChange={setHidden} t={t} colors={colorMap} coverage={Object.fromEntries(comparableRows.map(row=>[row.id,`${coverage(row,chartColumns)}/${chartColumns.length}`]))}/><div className="benchmark-comparisons">{chartColumns.map(col=>{
-          const providers=chartRows.flatMap(row=>{const measured=row.results[col.info.id];return typeof measured?.provider.scores[col.metric.id]==='number'?[{...measured.provider,id:row.id,name:row.name}]:[];});
-          const benchmark={...profile,comparisonMode:col.benchmark?.comparisonMode,rankable:col.benchmark?.rankable,id:col.info.id,name:col.info.name,metrics:[col.metric],keyMetricIds:[col.metric.id],primaryMetric:col.metric.id,categories:[],providers,providerCount:providers.length};
-          return <div key={col.info.id}>{providers.length ? <Insights benchmark={benchmark} t={t} heading={col.info.name.replace(/^LexBench /,'')} caption="" preserveOrder hideLegend colors={colorMap}/>:<p>{col.info.name}: {t(col.benchmark?.providers.length ? 'Select a product to show its results.' : 'No published results')}</p>}</div>;
-        })}</div></div>}
-    </section>}
+    {chartColumns.length>0 && (providers.length
+      ? <Insights benchmark={{...profile,providers,providerCount:providers.length}} overview colors={colors} t={t}/>
+      : <p id="charts" role="status">{t('No products have results for every benchmark.')}</p>)}
     {product&&<ProductDetails row={product} catalog={catalog} t={t} onClose={()=>setSelected(null)}
       onChoose={(benchmark,provider)=>setChoices(previous=>({...previous,[benchmark]:{...previous[benchmark],[product.id]:provider}}))}/>}
   </>;
