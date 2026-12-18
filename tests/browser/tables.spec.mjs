@@ -868,8 +868,18 @@ test('Web Tools retrieval identifies execution mode on every row in both views',
       const row=page.locator('tbody tr[data-provider="'+(detail?provider.id:product)+'"]');
       const local=language==='zh'?'本地':'Local';
       const mode=provider.mode==='Local'?local:'API';
-      const model=provider.name.split(' · ')[1];
-      await expect(row.locator(detail?'.provider-label small':'.measured-configuration')).toHaveText(model?mode+' · '+model:mode);
+      const caption=[mode,...provider.name.split(' · ').slice(1)].join(' · ');
+      const variants=result.providers.filter(p=>catalog.methods.find(m=>m.providerIds.includes(p.id)).productId===product);
+      if(!detail&&variants.length>1){
+        const button=row.locator('.config-choice');
+        await button.click();
+        await page.getByRole('radio',{name:provider.name,exact:false}).check();
+        await page.keyboard.press('Escape');
+        await expect(button).toHaveText(caption+' ('+variants.length+')');
+        await expect(row.locator('.numeric a')).toHaveAttribute('title',provider.name);
+      }else{
+        await expect(row.locator(detail?'.provider-label small':'.measured-configuration')).toHaveText(caption);
+      }
     }
   }
 });
