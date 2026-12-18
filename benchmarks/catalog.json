@@ -3310,6 +3310,7 @@
   "methods": [
     {
       "id": "moli",
+      "tags": ["local"],
       "productId": "moli",
       "name": "Moli",
       "providerIds": [
@@ -3321,6 +3322,7 @@
     },
     {
       "id": "chromium",
+      "tags": ["local"],
       "productId": "chromium",
       "name": "Chromium",
       "providerIds": [
@@ -3330,6 +3332,7 @@
     },
     {
       "id": "lightpanda",
+      "tags": ["local"],
       "productId": "lightpanda",
       "name": "Lightpanda",
       "providerIds": [
@@ -3339,6 +3342,7 @@
     },
     {
       "id": "obscura",
+      "tags": ["local"],
       "productId": "obscura",
       "name": "Obscura",
       "providerIds": [
@@ -3348,6 +3352,7 @@
     },
     {
       "id": "kitesurf",
+      "tags": ["api"],
       "productId": "kitesurf",
       "name": "Kitesurf",
       "providerIds": [
@@ -3429,6 +3434,7 @@
     },
     {
       "id": "headless-1-1-4-off",
+      "tags": ["local"],
       "productId": "moli",
       "name": "Moli 1.1.4 · layout off",
       "providerIds": [
@@ -3438,6 +3444,7 @@
     },
     {
       "id": "headless-1-1-8-off",
+      "tags": ["local"],
       "productId": "moli",
       "name": "Moli 1.1.8 · layout off",
       "providerIds": [
@@ -3447,6 +3454,7 @@
     },
     {
       "id": "headless-1-1-8-on",
+      "tags": ["local"],
       "productId": "moli",
       "name": "Moli 1.1.8 · layout on",
       "providerIds": [
@@ -3456,6 +3464,7 @@
     },
     {
       "id": "headless-1-1-9-fixed-off",
+      "tags": ["local"],
       "productId": "moli",
       "name": "Moli 1.1.9 patched · layout off",
       "providerIds": [
@@ -3465,6 +3474,7 @@
     },
     {
       "id": "headless-1-1-9-fixed-on",
+      "tags": ["local"],
       "productId": "moli",
       "name": "Moli 1.1.9 patched · layout on",
       "providerIds": [
@@ -3474,6 +3484,7 @@
     },
     {
       "id": "headless-1-1-9-off",
+      "tags": ["local"],
       "productId": "moli",
       "name": "Moli 1.1.9 · layout off",
       "providerIds": [
@@ -3483,6 +3494,7 @@
     },
     {
       "id": "headless-1-1-9-on",
+      "tags": ["local"],
       "productId": "moli",
       "name": "Moli 1.1.9 · layout on",
       "providerIds": [
@@ -3500,6 +3512,7 @@
     },
     {
       "id": "moli-1-1-15",
+      "tags": ["local"],
       "productId": "moli",
       "name": "Moli 1.1.15",
       "providerIds": [
@@ -3509,6 +3522,7 @@
     },
     {
       "id": "moli-731-853",
+      "tags": ["local"],
       "productId": "moli",
       "name": "Moli · #731 + #853",
       "providerIds": [
@@ -3623,6 +3637,7 @@
     },
     {
       "id": "moli-pr785-fixed",
+      "tags": ["local"],
       "productId": "moli",
       "name": "Moli 1.1.9 · PR785",
       "providerIds": [
@@ -3858,6 +3873,7 @@
     },
     {
       "id": "lexmount-light",
+      "tags": ["api"],
       "productId": "lexmount-light",
       "name": "Lexmount Light",
       "providerIds": [
@@ -3866,6 +3882,7 @@
     },
     {
       "id": "lexmount-normal",
+      "tags": ["api"],
       "productId": "lexmount-normal",
       "name": "Lexmount Normal",
       "providerIds": [
@@ -3874,6 +3891,7 @@
     },
     {
       "id": "browser-use-native-solver",
+      "tags": ["api"],
       "productId": "browser-use-cloud-browser",
       "name": "Browser Use / Native CAPTCHA solver",
       "providerIds": [
@@ -3882,6 +3900,7 @@
     },
     {
       "id": "browserbase-no-proxy",
+      "tags": ["api"],
       "productId": "browserbase-browser",
       "name": "Browserbase Free / No solver or proxy",
       "providerIds": [
