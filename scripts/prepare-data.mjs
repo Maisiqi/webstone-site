@@ -159,6 +159,14 @@ export function validateCatalog(catalog) {
       if (!Array.isArray(definition.keyMetricIds) || definition.keyMetricIds[0] !== definition.primaryMetric
         || new Set(definition.keyMetricIds).size !== definition.keyMetricIds.length
         || definition.keyMetricIds.some(id => !definition.metrics.some(metric => metric.id === id))) throw new Error("Invalid key metric presentation");
+      const means = definition.metrics.filter(metric => ["ms", "seconds"].includes(metric.unit)
+        && /\b(mean|avg|average)\b/i.test(metric.label));
+      const costs = definition.metrics.filter(metric => metric.unit === "usd");
+      for (const group of [means, costs]) {
+        if (group.length && !group.some(metric => definition.keyMetricIds.includes(metric.id))) {
+          throw new Error(`Key metrics must include a representative mean time and cost when defined for ${benchmark.id}`);
+        }
+      }
       if (definition.leadingMetricIds && (new Set(definition.leadingMetricIds).size !== definition.leadingMetricIds.length || definition.leadingMetricIds.some(id => !definition.metrics.some(metric => metric.id === id)))) throw new Error("Unknown or duplicate leading metric");
       if (definition.categories) uniqueIds(definition.categories, "category");
       for (const metric of definition.metrics) {
@@ -377,7 +385,7 @@ export async function releaseFingerprint(files, sourceRoot = root) {
     }
   }
   for (const folder of ["web/app", "web/components", "web/lib", "web/public"]) await visit(folder);
-  for (const file of ["benchmarks/catalog.json", "reports/metadata.json", "web/next.config.ts", "web/package.json", "package-lock.json"]) await add(file);
+  for (const file of ["benchmarks/catalog.json", "benchmarks/dataset-profiles.json", "reports/metadata.json", "web/next.config.ts", "web/package.json", "package-lock.json"]) await add(file);
   for (const file of files) await add(`results/${file.file}`);
   return hash.digest("hex");
 }
@@ -396,11 +404,43 @@ export function validateEvaluationSources(evaluations, files) {
   }
 }
 
+export function validateDatasetProfiles(profiles, files) {
+  const results = new Map(files.map(({report}) => [report.id, report.benchmarks[0]]));
+  if (!record(profiles)) throw new Error("Invalid dataset profiles");
+  for (const [edition, profile] of Object.entries(profiles)) {
+    const b = results.get(edition);
+    if (!b || !record(profile) || b.id !== profile.benchmark || b.taskCount !== profile.taskCount ||
+        !Array.isArray(profile.groups) || !profile.groups.length) throw new Error("Invalid dataset edition " + edition);
+    const titles = new Set();
+    for (const group of profile.groups) {
+      if (!record(group)) throw new Error("Invalid dataset group " + edition);
+      const {title, source, rows, total, overlap = false} = group;
+      if (!publicEvidenceUrl(source) || typeof title !== "string" || !title.trim() || titles.has(title) ||
+          !Array.isArray(rows) || !rows.length || typeof overlap !== "boolean") throw new Error("Invalid dataset group " + edition);
+      titles.add(title);
+      const labels = new Set();
+      let sum = 0;
+      for (const row of rows) {
+        if (!Array.isArray(row) || row.length !== 2) throw new Error("Invalid dataset count " + edition);
+        const [label, n] = row;
+        if (typeof label !== "string" || !label.trim() || labels.has(label) || !Number.isSafeInteger(n) ||
+            n < 0 || n > total) throw new Error("Invalid dataset count " + edition);
+        labels.add(label);
+        sum += n;
+      }
+      if (total !== undefined && (!Number.isSafeInteger(total) || total <= 0 || (!overlap && sum !== total))) {
+        throw new Error("Invalid dataset total " + edition);
+      }
+    }
+  }
+}
+
 export async function prepareData({ write = true } = {}) {
   const catalogBytes = await readFile(catalogPath);
   const catalog = JSON.parse(catalogBytes);
   validateCatalog(catalog);
   const files = await discoverResults(resultRoot, catalog);
+  validateDatasetProfiles(JSON.parse(await readFile(path.join(root, "benchmarks/dataset-profiles.json"), "utf8")), files);
   const metadata = JSON.parse(await readFile(path.join(root, "reports/metadata.json"), "utf8"));
   validateEvaluationSources(metadata.evaluations, files);
   const release = await releaseFingerprint(files);
