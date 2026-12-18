@@ -526,6 +526,11 @@ test('Hosted and local Firecrawl have independent scores, details and chart sele
   await open(page,'/?track=webfetch-api',testInfo.project.metadata.language);
   const {columns:[column]}=overview({id:'webfetch-api'},'L1');
   const entries=[['firecrawl','firecrawl-fetch','Firecrawl'],['firecrawl-local','firecrawl-local','Firecrawl Local']];
+  // The default top three change with each edition. Select the two deployments under test.
+  await page.locator('.method-selection-actions button').last().click();
+  const choices=page.locator('.radar-legend label').filter({hasText:'Firecrawl'}).locator('input');
+  await expect(choices).toHaveCount(2);
+  for(const choice of await choices.all())await choice.check();
   for(const [id,method,name] of entries){
     const measured=publishedVariant(column,method);
     const row=page.locator('tr[data-provider="'+id+'"]');
