@@ -267,7 +267,7 @@
         },
         {
           "id": "lexmount-fetch-auto",
-          "name": "Lexmount API (Auto · Markdown · Dec 2)",
+          "name": "Lexmount API · Auto / Markdown (Dec 2)",
           "mode": "Hosted API",
           "description": "December 2, 2026. Extract used Auto and returned Markdown in result. Of 480 HTTP 2xx responses, 39 were empty and 441 delivered content.",
           "scores": {
@@ -357,7 +357,7 @@
         },
         {
           "id": "lexmount-fetch-dom-stable",
-          "name": "Lexmount API (DOM Stable · JSON · Nov 4)",
+          "name": "Lexmount API · DOM Stable / JSON (Nov 4)",
           "mode": "Hosted API",
           "description": "November 4, 2026. Extract waited for a stable DOM and returned JSON. This configuration omitted the proxy option.",
           "scores": {
@@ -804,9 +804,9 @@
       "All 16 methods use the same 530 tasks. They retain their recorded scoring rules, which vary by method.": "16 种方法使用同一组 530 个任务，各自沿用实测时的评分规则。",
       "A successful request must complete normally and deliver nonblank text, a resource link or file bytes. HTTP 2xx alone does not count. Task success is scored separately.": "请求正常完成并返回非空文本、资源链接或文件内容，才算请求成功。只有 HTTP 2xx 状态码不算成功。任务通过率单独计算。",
       "Local CLI. Static pages and documents wait for load completion. Dynamic pages, popular sites, protected sites, articles and embedded media wait for a stable DOM. Embedded media uses HTML. Web pages use Markdown. Documents and direct files use the default output.": "本地命令行。静态网页和文档等待加载完成，动态网页、热门网站、风控网站、文章和内嵌媒体等待 DOM 稳定。内嵌媒体返回 HTML，网页正文返回 Markdown，文档和直链文件使用默认输出。",
-      "Lexmount API (Auto · Markdown · Dec 2)": "Lexmount API（Auto · Markdown · 12 月 2 日）",
+      "Lexmount API · Auto / Markdown (Dec 2)": "Lexmount API（Auto · Markdown · 12 月 2 日）",
       "December 2, 2026. Extract used Auto and returned Markdown in result. Of 480 HTTP 2xx responses, 39 were empty and 441 delivered content.": "2026 年 12 月 2 日测试。Extract 自动选择引擎，读取 result 中的 Markdown。480 次 HTTP 2xx 响应中，39 次为空，441 次返回了内容。",
-      "Lexmount API (DOM Stable · JSON · Nov 4)": "Lexmount API（DOM 稳定 · JSON · 11 月 4 日）",
+      "Lexmount API · DOM Stable / JSON (Nov 4)": "Lexmount API（DOM 稳定 · JSON · 11 月 4 日）",
       "November 4, 2026. Extract waited for a stable DOM and returned JSON. This configuration omitted the proxy option.": "2026 年 11 月 4 日测试。Extract 等待 DOM 稳定后返回 JSON，未传代理参数。"
     }
   }
